@@ -2,14 +2,14 @@
 % Please edit documentation in R/sample_biased_data.R
 \name{sample_biased_data}
 \alias{sample_biased_data}
-\title{Sample occurrence data from a bias-weighted prediction surface}
+\title{Sample data points from a bias-weighted prediction surface}
 \usage{
-sample_biased_data(n_occ, prediction, prediction_layer = NULL,
-                          sampling_mask = NULL, seed = 1, verbose = TRUE,
-                          strict = NULL)
+sample_biased_data(n, prediction, prediction_layer = NULL,
+                          sampling_mask = NULL, seed = NULL, verbose = TRUE,
+                          strict = NULL, replace = FALSE)
 }
 \arguments{
-\item{n_occ}{Integer. Number of occurrence points to sample.}
+\item{n}{Integer. Number of data points to sample.}
 
 \item{prediction}{A \code{SpatRaster} or data frame containing the
 bias-weighted prediction surface to sample from.}
@@ -19,10 +19,13 @@ sampling weights. Required when \code{prediction} contains multiple
 layers or columns.}
 
 \item{sampling_mask}{A \code{SpatRaster} or \code{SpatVector} used to
-restrict sampling to a geographic area. Only supported when
+restrict sampling to a geographic area. With a \code{SpatRaster}, cells
+that are \code{NA}, 0, or \code{FALSE} are left out. Only supported when
 \code{prediction} is a \code{SpatRaster}.}
 
-\item{seed}{Integer. Random seed for reproducibility. Default is \code{1}.}
+\item{seed}{Integer or \code{NULL}. Random seed. With \code{NULL} (default),
+every run gives different results. Set a number to get the same results
+again.}
 
 \item{verbose}{Logical. If \code{TRUE} (default), prints progress messages.}
 
@@ -30,20 +33,23 @@ restrict sampling to a geographic area. Only supported when
 zero-valued cells before sampling. If \code{NULL} (default),
 auto-detected from the layer name and the proportion of zeros and
 \code{NA}s in the prediction values.}
+
+\item{replace}{Logical. If \code{FALSE} (default), a cell or row can be
+drawn only once. If \code{TRUE}, it can be drawn more than once, and
+\code{n} can be larger than the number of cells or rows.}
 }
 \value{
-A data frame of sampled occurrence points with the same columns as the
-input \code{prediction} (minus the internal \code{pred} column). If
-\code{prediction} is a \code{SpatRaster}, the output includes \code{x}
-and \code{y} coordinate columns.
+A data frame with one row per data point. If \code{prediction} is a table,
+it has the same columns as the table. If it is a \code{SpatRaster}, it has
+the coordinates \code{x} and \code{y}, and the value of the layer used.
 }
 \description{
-Samples \code{n_occ} virtual occurrence points using the bias-weighted
+Samples \code{n} virtual data points using the bias-weighted
 prediction values directly as sampling probabilities. Unlike
-\code{sample_data()}, there is no sampling strategy argument — the
+\code{sample_data()}, there is no sampling strategy argument. The
 prediction layer values themselves define where points are drawn from,
-making this function suited for simulating realistically biased occurrence
-records.
+making this function suited for simulating realistically biased
+data points.
 }
 \details{
 Prediction values are used directly as sampling weights, so they must be
@@ -61,12 +67,12 @@ Auto-detection of \code{strict} follows the same logic as
 biased_pred <- terra::rast(system.file("extdata/applied_bias_rast.tif",
                                      package = "nicheR"))
 
-# Sample points form bias surface (not probability surface)
-occ_biased <- sample_biased_data(n_occ = 100,
+# Sample points from bias surface (not probability surface)
+pts_biased <- sample_biased_data(n = 100,
                                  prediction = biased_pred,
-                                 prediction_layer = "suitability_biased_direct")
+                                 prediction_layer = "suitability_centroid_biased")
 
-head(occ_biased)
+head(pts_biased)
 
 }
 \seealso{

@@ -72,7 +72,7 @@
 #' @examples
 #' range_df <- data.frame(bio_1 = c(22, 28),
 #'                        bio_12 = c(1000, 3500))
-#' ell <- build_ellipsoid(range = range_df)
+#' ell <- build_ellipsoid(ranges = range_df)
 #'
 #' \donttest{
 #' ma_bios <- terra::rast(
@@ -93,17 +93,14 @@
 #'                     suitability_truncated = TRUE)
 #' colnames(pred_all)
 #'
-#' nicheR::plot_ellipsoid(object = ell, prediction = pred_all)
-#'#' nicheR::plot_ellipsoid(object = ell, prediction = pred_all, col_layer = "suitability")
-#'
-#' # Raster input: returns a SpatRaster
+#' # Raster input: returns a SpatRasters with as many layers as requested outputs
 #' pred_rast <- predict(ell,
 #'                      newdata = ma_bios[[ell$var_names]],
 #'                      include_suitability = TRUE,
 #'                      suitability_truncated = TRUE)
-#' pred_rast
+#' names(pred_rast)
 #'
-#'terra::plot(pred_rast)
+#' terra::plot(pred_rast$suitability)
 #'
 #' # Adjust truncation level without refitting
 #' pred_80 <- predict(ell,
@@ -165,6 +162,10 @@ predict.nicheR_ellipsoid <- function(object,
   }
   if(!is.logical(mahalanobis_truncated) || length(mahalanobis_truncated) != 1L){
     stop("mahalanobis_truncated must be TRUE/FALSE.")
+  }
+  if(!any(include_suitability, include_mahalanobis,
+          suitability_truncated, mahalanobis_truncated)){
+    stop("Nothing to predict. Set at least one of the outputs to TRUE.")
   }
 
   # Core object attributes --------------------------------------------------
@@ -255,7 +256,7 @@ predict.nicheR_ellipsoid <- function(object,
   # Subset and reorder ------------------------------------------------------
 
   if(inherits(newdata, "SpatRaster")){
-    newdata <- newdata[[var_names]]
+    newdata <- terra::subset(newdata, var_names)
   }else{
     newdata <- newdata[, c(spatial_cols, var_names), drop = FALSE]
   }
@@ -277,6 +278,7 @@ predict.nicheR_ellipsoid <- function(object,
       d <- v - mu
       as.numeric(t(d) %*% Sigma_inv %*% d)
     })
+
     names(D2) <- "Mahalanobis"
 
     out_rast <- list()
@@ -303,15 +305,17 @@ predict.nicheR_ellipsoid <- function(object,
       out_rast$suitability_trunc <- St
     }
 
+
     out_rast <- if(isTRUE(keep_data)){
-      c(newdata, terra::rast(out_rast))
-    }else{
+      terra::rast(c(list(newdata), out_rast))
+    } else {
       terra::rast(out_rast)
     }
 
     verbose_message(verbose,
                     "Done: Prediction completed successfully. Returned raster layers: ",
                     paste(names(out_rast), collapse = ", "), "\n")
+
     return(out_rast)
   }
 
@@ -385,6 +389,7 @@ predict.nicheR_ellipsoid <- function(object,
 predict.nicheR_community <- function(object,
                                      newdata,
                                      prediction = "Mahalanobis",
+                                     adjust_truncation_level = NULL,
                                      verbose = TRUE,
                                      ...) {
 
@@ -446,6 +451,7 @@ predict.nicheR_community <- function(object,
   results_list <- lapply(seq_len(n_ell), function(i) {
     p <- predict.nicheR_ellipsoid(object = object$ellipse_community[[i]],
                                   newdata = newdata,
+                                  adjust_truncation_level = adjust_truncation_level,
                                   include_suitability = inc_suit,
                                   suitability_truncated = trunc_s,
                                   include_mahalanobis = inc_mahal,
@@ -483,8 +489,6 @@ predict.nicheR_community <- function(object,
 # Print Method ------------------------------------------------------------
 
 
-
-
 #' Print method for nicheR objects
 #'
 #' @description
@@ -514,7 +518,7 @@ predict.nicheR_community <- function(object,
 #' @examples
 #' range_df <- data.frame(bio_1  = c(22, 28),
 #'                        bio_12 = c(1000, 3500))
-#' ell <- build_ellipsoid(range = range_df)
+#' ell <- build_ellipsoid(ranges = range_df)
 #' print(ell)
 #'
 #' @method print nicheR_ellipsoid

@@ -28,7 +28,8 @@ much to expand the maximum value of specific variables.}
 \item{sd}{A named numeric vector of standard deviation values for each
 variable. Names must match those in `mean`.}
 
-\item{cl}{A numeric value indicating the confidence level (default 0.95).}
+\item{cl}{A numeric value indicating the confidence level (default 0.95).
+See Details.}
 }
 \value{
 A data.frame with the (potentially expanded) minimum and maximum
@@ -38,6 +39,14 @@ values of each variable.
 These functions compute the minimum and maximum values for variables,
 either directly from a dataset or based on normal distribution parameters,
 with the ability to expand the resulting ranges by a percentage.
+}
+\details{
+The ranges from \code{ranges_from_stats()} are a statistical estimate. They
+hold the proportion \code{cl} of a normal distribution, so
+\code{cl = 0.95} is the mean \eqn{\pm 1.96} SD.
+\code{\link{build_ellipsoid}} reads ranges as \eqn{\pm 3} SD, so the SD of
+the niche can be different from the one given. The function gives a warning
+with the difference. Use \code{cl = 0.9973} to keep the same SD.
 }
 \examples{
 # From data

@@ -1,0 +1,200 @@
+/* App title. This is largest text in the app, used in the header */
+.text-app-title {
+  font-size: 25px;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+/* Tab/panel titles — section labels inside tabBoxes or boxes */
+.text-tab-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+/* Section headers — labels that divide content within a panel */
+.text-section-header {
+  font-size: 14px;
+  font-weight: 575;
+  margin-bottom: 8px;
+  margin-top: 4px;
+}
+
+/* Widget titles — titles on individual input widgets or cards */
+/* font-size matches widget icon size so they sit evenly */
+.text-widget-title {
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 4px;
+}
+
+/* Widget inside text — small labels or values inside a widget */
+.text-widget-inner {
+  font-size: 12px;
+  font-weight: 400;
+  color: #383838;
+  line-height: 1.4;
+}
+/* Widget icons — controls icon rendering size inline */
+/* Tabler icons inherit font-size from parent, so set it here */
+.text-widget-title .ti {
+  font-size: 12px;
+  margin-left: 5px;
+  cursor: help;
+}
+
+/* Body / instruction text — helper text explaining what to do */
+/* Used with p(instructions$x, class = "text-instruction") */
+.text-instruction {
+  font-size: 11px;
+  font-weight: 400;
+  margin-bottom: 12px;
+  line-height: 1.5;        /* adds breathing room between lines */
+}
+
+/* Body / instruction text — helper text explaining what to do */
+/* Used with p(instructions$x, class = "text-instruction") */
+.text-about {
+  font-size: 13px;
+  font-weight: 400;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.tooltip-icon {
+  cursor: pointer;
+  color: #888;
+  margin-left: 4px;
+}
+
+.tooltip-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Muted small text — hints, fine print, secondary labels */
+/* color uses CSS var so it works in both light and dark mode */
+.text-muted-small {
+  font-size: 10px;
+  font-weight: 400;
+  color: #707070;   /* lightest readable gray */
+  line-height: 1.4;
+}
+
+/* centers block-level text within its container */
+/* display: block makes the span fill the full column width */
+/* text-align: center then centers the text within that space */
+.text-center {
+  display: block;
+  text-align: center;
+}
+
+/* Button shape and base style, flat fill, slightly rounded */
+.btn-save, .btn-continue, .btn-cancel, .btn-back {
+  border-radius: 6px;
+  border:1px solid #6c757d;
+  font-size: 12px;
+  font-weight: 350;
+  color: #fff;
+  background-color: opacity 0.15s ease;
+}
+
+.btn-save:hover {
+  background-color: #516334;
+}
+
+.btn-continue:hover {
+  background-color: #2b6fb8;
+}
+
+.btn-cancel:hover{
+ background-color: #ad3a28;
+}
+
+.btn-back:hover {
+  background-color: #565e64;
+}
+
+/* Semantic colors */
+.btn-save {
+  background-color: #a8bd63;
+}
+
+.btn-continue {
+  background-color: #378ee5;
+}
+
+.btn-cancel {
+  background-color: #db4b11;
+}
+
+.btn-back {
+  background-color: #6c757d;
+}
+
+/* Positioning wrapper, goes at the bottom of any box/panel */
+.action-btn-row {
+  display: flex;
+  justify-content: flex-end; /* pushes the whole group to the right corner */
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.action-btn-row-ct {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+/* Library rows: keep every column vertically centered against the others */
+.ell-row {
+  display: flex;
+  align-items: center;
+}
+
+.ell-actions a {
+  color: #888;
+  font-size: 14px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.ell-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-left: 0;
+}
+
+.ell-actions a:hover {
+  color: #097a21;
+}
+
+.ell-actions a.ell-action-danger {
+  color: #e74c3c;
+}
+
+.ell-actions a.ell-action-danger:hover {
+  color: #c0392b;
+}
+
+/* Narrower gutter between side-by-side boxes */
+.row-tight {
+  margin-left: -3px;
+  margin-right: -3px;
+}
+
+.row-tight > [class*="col-"] {
+  padding-left: 3px;
+  padding-right: 3px;
+}
+
+/* Controls that do not apply right now (e.g. sampling strategy and strict
+   filtering when only biased surfaces are selected) */
+.gen-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}

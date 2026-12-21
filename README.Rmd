@@ -1,5 +1,5 @@
 ---
-title: Ellipsoid-Based Virtual Niches and Visualization
+title: "nicheR: An R package for constructing and visualizing ellipsoid-based virtual niches"
 author: "Mariana Castaneda-Guzman, Connor Hughes, Paanwaris Paansri, Marlon E. Cobos <img src='man/figures/nicheR_lg.png' align='right' height='25%' width='25%'/>"
 output: 
   github_document:
@@ -22,7 +22,7 @@ always_allow_html: true
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment  = "#>",
-  fig.path = "man/figures/README-",
+  fig.path = "man/figures/",
   out.width = "100%"
 )
 ```
@@ -45,23 +45,30 @@ visualization in one integrated workflow.
 
 ## Package description
 
-**nicheR** operates across two complementary spaces:
+**nicheR** defines a niche as an ellipsoid in environmental space (E-space).
+When environmental data are available, the niche is predicted onto them, and
+with raster layers the result is a map in geographic space (G-space). The input
+data set the mode:
 
-- **E-space (Environmental Space)**: Ellipsoids represent multivariate
-  environmental tolerances. This is where niches are defined, visualized,
-  and compared.
-- **G-space (Geographic Space)**: Predictions are projected across raster
-  layers to map suitable geographic regions and generate virtual
-  occurrence data.
+- **Virtual mode**: no environmental data. The variables are defined by the
+  user and everything happens in E-space.
+- **Tabular mode**: a table of environmental conditions is the background.
+- **Spatial mode**: raster layers are the background, so results can be mapped
+  and sampling bias can be added.
 
-This dual-space structure allows explicit separation between niche
-definition, projection, and sampling processes, making it straightforward
-to test ecological hypotheses under controlled, reproducible conditions.
-The figure below shows a schematic view of how the package works.
+The figure below shows the workflow and the functions used at each step.
 
 ```{r, echo=FALSE, fig.align='center', fig.cap="Figure 1. Overview of the nicheR workflow."}
-# knitr::include_graphics("man/figures/nicheR_workflow.png")
+knitr::include_graphics("man/figures/nicheR_workflow.png")
 ```
+
+<br>
+
+The ideas behind each step are explained in the
+[Concepts behind nicheR](https://castanedam.github.io/nicheR/articles/concepts.html)
+vignette: E-space and G-space, the three modes, the niche as an ellipsoid,
+Mahalanobis distance and suitability, sampling bias, and the options for
+generating data.
 
 <br>
 
@@ -72,14 +79,18 @@ Note: Internet connection is required to install the package.
 The development version of nicheR can be installed using the code below.
 
 ```{r, eval=FALSE}
-# Installing and loading packages
-if (!require("devtools")) install.packages("devtools")
 
-# To install the package use
-devtools::install_github("castanedaM/nicheR")
+# To install the branch with the app use remote
+remotes::install_github("castanedaM/nicheR", ref = "shinyApp")
 
-# To install the package and its vignettes use (if needed use: force = TRUE)
-devtools::install_github("castanedaM/nicheR", build_vignettes = TRUE)
+# # Installing and loading packages
+# if (!require("devtools")) install.packages("devtools")
+# 
+# # To install the package use
+# devtools::install_github("castanedaM/nicheR")
+# 
+# # To install the package and its vignettes use (if needed use: force = TRUE)
+# devtools::install_github("castanedaM/nicheR", build_vignettes = TRUE)
 ```
 
 <br>
@@ -105,122 +116,26 @@ library(nicheR)
 
 ## Workflow in nicheR
 
-A typical nicheR workflow follows these steps:
+A typical nicheR workflow follows the steps below. Each step has a vignette
+with a complete demonstration.
 
-1. **Build an ellipsoid** — define the niche from environmental ranges
-2. **Predict suitability** — project the ellipsoid onto raster or data frame inputs
-3. **Prepare bias layers** *(optional)* — define and apply sampling biases
-4. **Generate occurrences** — draw virtual occurrence records using various strategies
-5. **Simulate communities** *(optional)* — generate multi-species virtual communities
+| Step | Main functions | Vignette |
+|------|----------------|----------|
+| 1. Build an ellipsoid | `build_ellipsoid()`, `update_ellipsoid_centroid()`, `update_ellipsoid_covariance()` | [Build ellipsoid](https://castanedam.github.io/nicheR/articles/creating_ellipsoid_based_niches.html) |
+| 2. Make a prediction | `predict()` | [Make a prediction](https://castanedam.github.io/nicheR/articles/predict.html) |
+| 3. Add sampling bias (optional, spatial mode) | `prepare_bias()`, `apply_bias()` | [Working with bias](https://castanedam.github.io/nicheR/articles/bias.html) |
+| 4. Generate data | `virtual_data()`, `sample_data()`, `sample_biased_data()` | [Generate data](https://castanedam.github.io/nicheR/articles/generating_data.html) |
+| 5. Simulate communities (optional) | `random_ellipses()`, `nested_ellipses()`, `conserved_ellipses()` | [Virtual community simulation](https://castanedam.github.io/nicheR/articles/virtual_communities.html) |
 
-A brief description of each step is presented below. For complete
-demonstrations, see the package vignettes listed in
-[Checking the vignettes].
+Two other vignettes cover the whole workflow:
 
-<br>
-
-### Building an ellipsoid
-
-The ellipsoid is the core object in nicheR. It represents the virtual
-species' niche as a multivariate ellipse in environmental space, defined
-by a centroid and a covariance matrix that determine its position, size,
-and orientation. Ellipsoids are built from a range data frame specifying
-the minimum and maximum for each environmental variable. nicheR computes
-the centroid, covariance matrix, semi-axes lengths, and niche volume
-automatically.
-
-nicheR includes base-R plotting functions for visualizing ellipsoids in
-E-space, both for individual dimension pairs and all pairwise combinations
-at once. Adding the environmental background contextualizes where the
-niche sits relative to available conditions.
-
-> For details on ellipsoid construction, covariance-based rotation, niche
-> volume, and visualization options, see the
-> [Building ellipsoids](https://castanedam.github.io/nicheR/articles/creating_ellipsoid_based_niches.html) vignette.
-
-<br>
-
-### Predictions
-
-Once the ellipsoid is built, `predict()` projects it onto environmental
-data to produce Mahalanobis distance and suitability surfaces. Suitability
-is highest at the niche centroid and decreases toward the boundary.
-Truncated outputs set values to zero (suitability) or `NA` (Mahalanobis)
-outside the ellipsoid, which is useful for enforcing strict niche-boundary
-sampling downstream. Both `SpatRaster` and `data.frame` inputs are
-supported and return matching output types.
-
-> For a full guide to prediction outputs, truncation logic, raster vs.
-> data frame workflows, and E-space vs. G-space visualization, see the
-> [Predicting suitability and Mahalanobis distance](https://castanedam.github.io/nicheR/articles/predict.html) vignette.
-
-<br>
-
-### Preparing and applying bias layers
-
-Bias layers represent external factors that influence sampling
-detectability or effort, independent of the species' actual niche. Each
-layer is assigned a direction: `"direct"` means higher values increase
-sampling probability, while `"inverse"` means higher values decrease it.
-`prepare_bias()` standardizes all layers to [0, 1], applies the
-directional transformations, and combines them into a single composite
-bias surface. `apply_bias()` then weights the suitability prediction by
-this surface to simulate non-random, biased occurrence sampling.
-
-> For details on bias surface construction, directional effects, and how
-> bias interacts with predictions and sampling, see the
-> [Sampling bias data](https://castanedam.github.io/nicheR/articles/bias.html) vignette.
-
-<br>
-
-### Generating virtual occurrences
-
-nicheR provides two sampling functions: `sample_data()` for unbiased
-sampling directly from suitability or Mahalanobis surfaces, and
-`sample_biased_data()` for sampling from a bias-weighted prediction
-surface. Three sampling strategies are available: `"centroid"` samples
-preferentially near the niche center, `"edge"` samples near the boundary,
-and `"random"` samples uniformly across the suitable area. Two weighting
-methods control sampling probability: `"suitability"` weights by
-suitability score and `"mahalanobis"` weights by distance from the
-centroid.
-
-> For a full guide to sampling strategies, methods, strict vs. non-strict
-> modes, and biased sampling workflows, see the
-> [Sampling occurrence data](https://castanedam.github.io/nicheR/articles/generating_occurrence.html) vignette.
-
-<br>
-
-### Simulating virtual communities
-
-nicheR includes functions for simulating multi-species virtual
-communities in environmental space. Three community types are available:
-`random_ellipses()` generates species with niches distributed randomly
-across E-space, `nested_ellipses()` generates nested communities where
-each species niche is contained within the previous one, and
-`conserved_ellipses()` generates communities where all species niches
-remain similar to a reference niche, representing niche conservatism.
-Community predictions produce presence-absence matrices and species
-richness maps that can be used to explore macroecological patterns.
-
-> For a full demonstration of community simulation, prediction, and
-> richness mapping, see the
-> [Virtual community simulation](https://castanedam.github.io/nicheR/articles/virtual_communities.html) vignette.
-
-<br>
-
-### Visualization
-
-nicheR includes a set of plotting functions for visualizing ellipsoids,
-predictions, and occurrence data in E-space. `plot_ellipsoid()` opens a
-new E-space plot, `add_data()` overlays points colored by a continuous
-variable, `add_ellipsoid()` overlays an ellipsoid boundary, and
-`plot_ellipsoid_pairs()` produces multi-panel pairwise projections with
-globally consistent axis limits.
-
-> For a full guide to the plotting functions and all display options, see
-> the
-> [Visualizing ellipsoids in environmental space](https://castanedam.github.io/nicheR/articles/plotting_vignette.html) vignette.
+- [Plotting](https://castanedam.github.io/nicheR/articles/plotting_vignette.html)
+  shows the functions for plotting niches, predictions, and data points in
+  E-space: `plot_ellipsoid()`, `add_data()`, `add_ellipsoid()`, and
+  `plot_ellipsoid_pairs()`.
+- [Shiny app](https://castanedam.github.io/nicheR/articles/shiny_app_vignette.html)
+  shows how to run the whole workflow in a graphical interface with
+  `nicheR_gui()`.
 
 <br>
 
@@ -237,27 +152,148 @@ to use the argument `build_vignettes = TRUE`.
 Check each of the vignettes with the code below:
 
 ```{r , eval=FALSE}
+# Concepts behind nicheR
+vignette("concepts")
+
 # Guide to building ellipsoid-based niches
 vignette("creating_ellipsoid_based_niches")
 
 # Guide to predicting suitability and Mahalanobis distance
 vignette("predict")
 
-# Guide to generate occurrence data from virtual niches
-vignette("generate_occurrence")
-
 # Guide to preparing and applying sampling bias
 vignette("bias")
+
+# Guide to generating data from virtual niches
+vignette("generating_data")
 
 # Guide to simulating virtual communities
 vignette("virtual_communities")
 
 # Guide to visualizing ellipsoids in environmental space
 vignette("plotting_vignette")
+
+# Guide to the shiny app
+vignette("shiny_app_vignette")
 ```
 
 <br>
 
+## GSoC project description
+
+**Student:** Mariana Castaneda-Guzman
+
+**GSoC Mentors:** Marlon E. Cobos, Vijay Barve
+
+**Organization:** R Project for Statistical Computing
+
+### Motivation
+
+[nicheR](https://castanedam.github.io/nicheR/) builds ellipsoid-based virtual
+ecological niches from environmental data, projects them onto a study area,
+applies sampling bias, and generates virtual data points. Virtual
+species are used to benchmark niche models, because they are the only setting
+in which the true niche is known and model performance can be measured against
+it rather than estimated.
+
+Using the package well requires choices that are geometric and hard to
+anticipate from a function signature. The range of each variable sets the
+extent of the ellipsoid, the covariance between each pair of variables sets its
+orientation, and the confidence level sets where its boundary falls. Those
+choices interact, and their effect on the resulting niche is easiest to judge
+by looking at it. In practice this means writing a script, plotting, adjusting
+a number, and running it again, which is a slow way to develop an intuition and
+a barrier for students and researchers who are new to niche modeling.
+
+The goal of this project is a graphical interface to the existing nicheR
+functions, so that parameter choices can be made against a plot that updates as
+they are made, and so that several competing niche hypotheses can be carried
+through the full workflow at once and compared side by side. The interface is
+not a replacement for the package. Everything it does maps onto nicheR
+functions that can be called directly, and the interface is intended as a way
+to decide what those calls should be.
+
+Two problems shaped the design. First, the workflow is sequential and stateful:
+each step depends on the one before it, so editing an earlier choice has to
+invalidate everything downstream rather than silently leaving stale results in
+place. Second, comparing niche hypotheses requires bookkeeping that is tedious
+to do by hand. The app keeps a library of ellipsoids, records where each one
+came from, and stores predictions, biased surfaces, and point sets
+separately for each, so that changing one hypothesis never overwrites another.
+
+### Status of the project
+
+At the time of submission for GSoC 2026, the app implements the full nicheR
+workflow across four steps.
+
+**Inputs.** Environmental data can be supplied as rasters, as a CSV, as a saved
+session, or from the bundled example data. Data can also be defined directly in
+environmental space with no geographic component. Tables without coordinates
+are supported and the app continues in environmental space only, matching the
+package behavior where `predict()` accepts data frames and returns data
+frames.
+
+**Build.** Ranges can be set manually, from a table of species data, or from
+published means and standard deviations, corresponding to `ranges_from_data()`
+and `ranges_from_stats()`. Covariances are set with one slider per variable
+pair, with limits computed so that the covariance matrix stays valid. The
+centroid can be moved without changing the shape of the ellipsoid. Every saved
+ellipsoid is kept in a library that records which ellipsoid each one was
+derived from, and lineage is broken when the geometry changes in a way that
+makes the relationship no longer meaningful.
+
+**Predict.** One or all saved ellipsoids can be projected in a single pass,
+producing suitability and Mahalanobis surfaces in truncated and untruncated
+form. Results are stored per ellipsoid, and re-predicting one clears the
+downstream results that depended on the old prediction.
+
+**Bias.** Sampling effort layers are assigned directions, standardized, and
+combined into a composite surface with `prepare_bias()`, then applied to a
+prediction with `apply_bias()`. The step is optional and can be skipped.
+
+**Generate.** Data are drawn with `sample_data()`,
+`sample_biased_data()`, or `virtual_data()`, depending on how the session
+started and whether bias was applied. Data sets accumulate rather than
+replace, so a series varying sample size or seed builds up in one place and can
+be overlaid on the same plot.
+
+**Plotting and export.** Every step has environmental space, geographic space,
+and combined views, with figure export to PNG, PDF, or SVG at a specified size.
+
+**Sessions.** The full state, including every ellipsoid, its lineage, and all
+derived results, can be saved and reloaded.
+<br>
+
+### Remaining work
+
+- Add community building and advanced visualization tabs.
+- Save several predictions for each ellipsoid, so different truncation levels can
+  be compared in the app.
+- Add an optional variable labels for better plotting.
+- Add an optional multiplier to bring variables onto a similar scale.
+- Merge the shinyApp branch into main after beta testing by the coauthors
+
+### How to access work
+
+The full commit history for this work lives on the
+[`shinyApp` branch](https://github.com/castanedaM/nicheR/commits/shinyApp/).
+
+**Install the branch**
+
+Vignettes are not built by default when installing from GitHub, so
+`build_vignettes = TRUE` is required to get the Shiny app vignette.
+
+```{r, eval=FALSE}
+remotes::install_github("castanedaM/nicheR", ref = "shinyApp",
+                        force = TRUE, build_vignettes = TRUE)
+```
+
+**View the Shiny app vignette**
+
+```{r, eval=FALSE}
+vignette("shiny_app_vignette", package = "nicheR")
+```
+<br>
 
 ## Note on AI usage
 

@@ -41,14 +41,14 @@ variables tilts the ellipsoid so that high values of one variable tend to
 co-occur with high values of the other. Negative covariance tilts it in the
 opposite direction.
 
-The updated covariance matrix must remain positive definite — if the
+The updated covariance matrix must remain positive definite. If the
 requested value would violate this, use \code{\link{covariance_limits}} to
 find the safe range before calling this function.
 }
 \examples{
 range_df <- data.frame(bio_1  = c(22, 28),
                        bio_12 = c(1000, 3500))
-ell <- build_ellipsoid(range = range_df)
+ell <- build_ellipsoid(ranges = range_df)
 
 # Check covariance allowed covariance range
 ell$cov_limits

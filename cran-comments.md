@@ -1,5 +1,60 @@
 # nicheR CRAN Submission Comments
 
+## nicheR version 0.2.0
+
+This is an update of an existing package.
+
+In this version the following changes were made:
+
+- Added `nicheR_gui()`, a Shiny interface to the package workflow. The
+  application files are in `inst/shiny/` and are not evaluated during checks.
+  The example is wrapped in `\dontrun{}` because the application blocks the
+  console until closed and cannot run without a display.
+- Added `update_ellipsoid_centroid()`, which translates an ellipsoid through
+  environmental space without changing its shape, size, or orientation.
+- Renamed some arguments and changed some defaults so the functions are
+  consistent with each other. All of these are listed in NEWS.md under
+  "Breaking changes".
+- Fixed bugs in sampling masks, bias layers, and communities, also listed in
+  NEWS.md.
+- Added the vignettes `shiny_app_vignette` and `concepts`.
+- Added a CITATION file.
+- `shiny`, `shinydashboard`, and `shinyjs` are declared in Imports. They are
+  used by `nicheR_gui()` and the application in `inst/shiny/`.
+
+## Test environments
+
+- Windows, R version 4.4.1 (2024-06-14 ucrt) (local)
+- linux, R-devel (R-hub)
+- m1-san, R-devel (R-hub)
+- macos, R-devel (R-hub)
+- macos-arm64, R-devel (R-hub)
+- windows, R-devel (R-hub)
+- macOS-latest, R release (GitHub Actions)
+- Windows-latest, R release (GitHub Actions)
+- Ubuntu-latest, R devel (GitHub Actions)
+- Ubuntu-latest, R release (GitHub Actions)
+- Ubuntu-latest, R oldrel-1 (GitHub Actions)
+
+## R CMD check results
+
+0 errors | 0 warnings | 2 notes
+
+* Installed size is 9.8Mb, of which 7.0Mb is `doc/`. The vignettes document a
+  workflow that is inherently visual, and the figures are needed to show what
+  the ellipsoids and predictions look like.
+
+* The note "unable to verify current time" reflects a network issue on the
+  submitting machine and is unrelated to the package.
+
+## Downstream dependencies
+
+There are currently no downstream dependencies for this package.
+
+---
+
+# nicheR CRAN Submission Comments
+
 ## nicheR version 0.1.0 re-submission (second re-submission)
 
 In this version the following changes were made:

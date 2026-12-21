@@ -1,18 +1,3 @@
-#' Print message if verbose is TRUE
-#'
-#' Internal helper used to conditionally print progress messages.
-#'
-#' @param verbose Logical; whether to print the message.
-#' @param ... Objects passed to \code{message()}.
-#'
-#' @return Invisibly \code{NULL}.
-#' @noRd
-#' @keywords internal
-verbose_message <- function(verbose, ...) {
-  if (isTRUE(verbose)) message(...)
-  invisible(NULL)
-}
-
 #' Calculate n-dimensional ellipsoid metrics
 #'
 #' Computes geometric and probabilistic metrics for an n-dimensional ellipsoid
@@ -68,6 +53,7 @@ ellipsoid_calculator <- function(cov_matrix,
                                  centroid,
                                  cl,
                                  verbose = TRUE) {
+
   if (missing(cov_matrix) || missing(centroid) || missing(cl)) {
     stop("All arguments ('cov_matrix', 'centroid', 'cl') must be provided.")
   }
@@ -76,6 +62,10 @@ ellipsoid_calculator <- function(cov_matrix,
   }
   if (nrow(cov_matrix) != ncol(cov_matrix)) {
     stop("'cov_matrix' must be a square matrix.")
+  }
+  if (!isSymmetric(unname(cov_matrix))) {
+    stop("'cov_matrix' must be symmetric. The covariance between two variables ",
+         "has to be the same above and below the diagonal.")
   }
   if (!is.numeric(centroid) || length(centroid) != ncol(cov_matrix)) {
     stop("'centroid' must be a numeric vector,
@@ -89,7 +79,7 @@ ellipsoid_calculator <- function(cov_matrix,
 
   # SPD + inverse
   chol_Sigma <- tryCatch(chol(cov_matrix), error = function(e) NULL)
-  if (is.null(chol_Sigma)) stop("Updated covariance matrix is not SPD.")
+  if (is.null(chol_Sigma)) stop("The covariance matrix is not positive definite.")
   Sigma_inv <- chol2inv(chol_Sigma)
 
   # Cutoff
@@ -118,6 +108,7 @@ ellipsoid_calculator <- function(cov_matrix,
   verbose_message(verbose, "Done: updated ellipsoidal niche metrics")
 
   new_nicheR_ellipsoid(
+    ranges = data.frame(),
     dimensions = ncol(cov_matrix),
     var_names = colnames(cov_matrix),
     centroid = centroid,
@@ -130,12 +121,11 @@ ellipsoid_calculator <- function(cov_matrix,
     semi_axes_lengths = semi_axes_lengths,
     axes_coordinates = axes_coordinates,
     volume = volume,
-    cov_limits = cov_limits
+    cov_limits = cov_limits,
+    cov_limits_remaining = data.frame()
   )
 
 }
-
-
 
 
 #' Compute ellipsoid hypervolume
@@ -168,7 +158,7 @@ ellipsoid_calculator <- function(cov_matrix,
 #' @examples
 #' range_df <- data.frame(bio_1 = c(22, 28),
 #'                        bio_12 = c(1000, 3500))
-#' ell <- nicheR::build_ellipsoid(range = range_df)
+#' ell <- nicheR::build_ellipsoid(ranges = range_df)
 #'
 #' ell$volume
 #'
@@ -237,7 +227,7 @@ ellipsoid_volume <- function(n_dimensions, semi_axes_lengths) {
 #' co-occur with high values of the other. Negative covariance tilts it in the
 #' opposite direction.
 #'
-#' The updated covariance matrix must remain positive definite — if the
+#' The updated covariance matrix must remain positive definite. If the
 #' requested value would violate this, use \code{\link{covariance_limits}} to
 #' find the safe range before calling this function.
 #'
@@ -253,7 +243,7 @@ ellipsoid_volume <- function(n_dimensions, semi_axes_lengths) {
 #' @examples
 #' range_df <- data.frame(bio_1  = c(22, 28),
 #'                        bio_12 = c(1000, 3500))
-#' ell <- build_ellipsoid(range = range_df)
+#' ell <- build_ellipsoid(ranges = range_df)
 #'
 #' # Check covariance allowed covariance range
 #' ell$cov_limits
@@ -276,143 +266,130 @@ update_ellipsoid_covariance <- function(object,
 
   up <- update_covariance(object$cov_matrix, covariance = covariance, tol = tol)
 
+  r <- object$ranges
   object <- ellipsoid_calculator(cov_matrix = up$updated_matrix,
                                  centroid = object$centroid,
                                  cl = object$cl,
                                  verbose = verbose)
 
   # new fields
+  object$ranges <- r
   object$cov_limits_remaining <- up$remaining_limits
 
   object
 }
 
 
-#' Resolve prediction input to a canonical form
+#' Move the centroid of an ellipsoidal niche
 #'
-#' @description
-#' Internal helper that normalizes the \code{prediction} argument accepted by
-#' sampling functions into a consistent list with a type tag, a resolved data
-#' frame or raster, and the name of the prediction column or layer. Handles
-#' \code{data.frame}, single- and multi-layer \code{SpatRaster}, and list
-#' inputs.
+#' Translates a `nicheR_ellipsoid` through environmental space, leaving its
+#' shape, size, and orientation unchanged.
 #'
-#' @param prediction A \code{SpatRaster}, \code{data.frame}, or list containing
-#'   the prediction surface.
-#' @param prediction_layer Character. Name of the column or layer to extract.
-#'   Required when \code{prediction} contains multiple layers or columns.
+#' The covariance matrix is not touched, so the semi-axis lengths, the niche
+#' volume, and the chi-square cutoff are identical before and after. Only the
+#' position changes. The ranges are shifted by the same amount as the centroid,
+#' so they continue to describe the extent of the ellipsoid rather than the
+#' extent it was originally built from.
 #'
-#' @return A named list with three elements:
-#' \itemize{
-#'   \item \code{type}: Character. One of \code{"data.frame"} or
-#'   \code{"SpatRaster"}.
-#'   \item \code{df} or \code{rast}: The resolved data frame or single-layer
-#'   \code{SpatRaster}.
-#'   \item \code{pred_name}: Character. The name of the resolved prediction
-#'   column or layer.
-#' }
+#' Use this to ask what a species with the same tolerance breadth would look
+#' like centered on different conditions, for example a congener occupying a
+#' cooler part of the same environmental space. To change the breadth or the
+#' orientation instead, rebuild with [build_ellipsoid()] or rotate with
+#' [update_ellipsoid_covariance()].
 #'
-#' @keywords internal
-#' @noRd
-resolve_prediction <- function(prediction, prediction_layer){
+#' Nothing prevents moving a centroid outside the range of the available
+#' environmental data. The resulting ellipsoid is valid, but predicting it onto
+#' that data may return little or no suitable area.
+#'
+#' @usage update_ellipsoid_centroid(ell, new_centroid, verbose = FALSE)
+#'
+#' @param ell A `nicheR_ellipsoid` object, as returned by [build_ellipsoid()].
+#' @param new_centroid A named numeric vector giving the new centroid position.
+#' Names must include every entry of `ell$var_names`; extra names are ignored
+#' and the order does not matter.
+#' @param verbose Logical. If `TRUE`, prints progress messages. Default is
+#' `FALSE`.
+#'
+#' @returns A `nicheR_ellipsoid` object with `centroid` and `ranges` shifted by
+#' the difference between `new_centroid` and the original centroid. All other
+#' components are unchanged.
+#'
+#' @seealso [build_ellipsoid()], [update_ellipsoid_covariance()]
+#'
+#' @examples
+#' range_df <- data.frame(bio_1 = c(22, 28),
+#'                        bio_12 = c(1000, 3500))
+#' ell <- build_ellipsoid(ranges = range_df)
+#' ell$centroid
+#' ell$ranges
+#' rownames(ell$ranges) <- c("min", "max")
+#'
+#' # Same niche breadth, shifted to cooler and wetter conditions
+#' ell_shifted <- update_ellipsoid_centroid(
+#'   ell,
+#'   new_centroid = c(bio_1 = 19, bio_12 = 2800)
+#' )
+#'
+#' ell_shifted$centroid
+#' ell_shifted$ranges
+#'
+#' # The shape is untouched
+#' identical(ell$cov_matrix, ell_shifted$cov_matrix)
+#'
+#' # Both niches in the same environmental space
+#' ma_bios <- terra::rast(
+#'   system.file("extdata/ma_bios.tif", package = "nicheR"))
+#' back_df <- as.data.frame(ma_bios[[c("bio_1", "bio_12")]])
+#'
+#' plot_ellipsoid(object = ell, background = back_df)
+#' add_ellipsoid(object = ell_shifted, col = "red")
+#'
+#' @export
+update_ellipsoid_centroid <- function(ell, new_centroid, verbose = FALSE){
 
-  # ---- Case 1: prediction is a data.frame -----------------------------------
-  if(is.data.frame(prediction)){
-
-    if(is.null(prediction_layer) || !nzchar(prediction_layer)){
-      stop("If 'prediction' is a data.frame, 'prediction_layer' must be provided (column name).")
-    }
-
-    if(!all(c("x", "y") %in% names(prediction))){
-      warning("'prediction' is a data.frame, and it is missing 'x' and 'y', results wont show geographical connections.")
-    }
-
-    if(!(prediction_layer %in% names(prediction))){
-      stop("Column '", prediction_layer, "' not found in data.frame prediction.")
-    }
-
-    return(list(type = "data.frame",
-                df = prediction,
-                pred_name = prediction_layer))
+  if(!inherits(ell, "nicheR_ellipsoid")){
+    stop("ell must be a nicheR_ellipsoid object.")
   }
 
-  # ---- Case 2: prediction is a SpatRaster -----------------------------------
-  if(inherits(prediction, "SpatRaster")){
+  vars <- ell$var_names
 
-    if(terra::nlyr(prediction) == 1L){
-
-      if(!is.null(prediction_layer) && nzchar(prediction_layer)){
-        if(is.null(names(prediction)) || !(prediction_layer %in% names(prediction))){
-          stop("Layer '", prediction_layer, "' not found in SpatRaster prediction.")
-        }
-        prediction <- prediction[[prediction_layer]]
-      }
-
-      return(list(type = "SpatRaster", rast = prediction, pred_name = names(prediction)[1]))
-    }
-
-    # multi-layer raster: require layer name
-    if(is.null(prediction_layer) || !nzchar(prediction_layer)){
-      stop("If 'prediction' is a multi-layer SpatRaster, 'prediction_layer' must be provided (layer name).")
-    }
-
-    if(is.null(names(prediction)) || !(prediction_layer %in% names(prediction))){
-      stop("Layer '", prediction_layer, "' not found in SpatRaster prediction. Available: ",
-           paste(names(prediction), collapse = ", "))
-    }
-
-    r <- prediction[[prediction_layer]]
-    return(list(type = "SpatRaster", rast = r, pred_name = prediction_layer))
+  if(is.null(names(new_centroid)) || !all(vars %in% names(new_centroid))){
+    stop("new_centroid must be a named numeric vector with names matching ",
+         "ell$var_names: ", paste(vars, collapse = ", "))
   }
 
-  # ---- Case 3: prediction is a list -----------------------------------------
-  if(is.list(prediction)){
+  new_centroid <- new_centroid[vars]
 
-    if(length(prediction) == 0L){
-      stop("'prediction' is an empty list.")
-    }
-
-    # If list has one element: repeat rules above
-    if(length(prediction) == 1L){
-      return(resolve_prediction(prediction[[1]], prediction_layer))
-    }
-
-    # list has multiple elements: require prediction_layer
-    if(is.null(prediction_layer) || !nzchar(prediction_layer)){
-      stop("If 'prediction' is a list with multiple elements, 'prediction_layer' must be provided.")
-    }
-
-    # (A) First: check if prediction_layer matches list names
-    if(!is.null(names(prediction)) && prediction_layer %in% names(prediction)){
-      return(resolve_prediction(prediction[[prediction_layer]], prediction_layer))
-    }
-
-    # (B) Otherwise: go element-by-element to find prediction_layer
-    for(i in seq_along(prediction)){
-      obj <- prediction[[i]]
-      if(is.data.frame(obj)){
-        if(prediction_layer %in% names(obj)){
-          return(list(type = "data.frame",
-                      df = obj,
-                      pred_name = prediction_layer))
-        }
-      }
-
-      if(inherits(obj, "SpatRaster")){
-        if(!is.null(names(obj)) && prediction_layer %in% names(obj)){
-          return(list(type = "SpatRaster",
-                      rast = obj[[prediction_layer]],
-                      pred_name = prediction_layer))
-        }
-      }
-    }
-
-    stop("Could not find 'prediction_layer' in list names or within any list element.")
+  if(any(!is.finite(new_centroid))){
+    stop("new_centroid contains non-finite values.")
   }
 
-  stop("'prediction' must be a SpatRaster, a data.frame, or a list.")
+  if(verbose) message("Starting: moving ellipsoid centroid...")
+
+  old_centroid <- ell$centroid
+  delta <- new_centroid - old_centroid
+
+  # Shift ranges and axis coordinates by the same delta. Niches that come from
+  # ellipsoid_calculator() have no ranges, so there is nothing to shift.
+  new_ranges <- ell$ranges
+
+  if(length(new_ranges) > 0){
+    for(v in vars){
+      new_ranges[, v] <- sort(new_ranges[, v] + delta[[v]])
+    }
+
+    rownames(new_ranges) <- c("min", "max")
+  }
+
+  ell$axes_coordinates <- lapply(ell$axes_coordinates,
+                                 function(a){
+                                   sweep(a, 2L, delta, "+")
+                                 })
+
+  ell$centroid <- new_centroid
+  ell$ranges <- new_ranges
+
+  if(verbose) message("Done: centroid moved.")
+
+  ell
 }
-
-
-
-

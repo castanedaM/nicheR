@@ -21,7 +21,14 @@
   ...
 )
 
-\method{predict}{nicheR_community}(object, newdata, prediction = "Mahalanobis", verbose = TRUE, ...)
+\method{predict}{nicheR_community}(
+  object,
+  newdata,
+  prediction = "Mahalanobis",
+  adjust_truncation_level = NULL,
+  verbose = TRUE,
+  ...
+)
 }
 \arguments{
 \item{object}{An object of the classes \code{"nicheR_ellipsoid"} or
@@ -97,7 +104,7 @@ For tabular inputs, coordinate columns (e.g., \code{x}, \code{y},
 \examples{
 range_df <- data.frame(bio_1 = c(22, 28),
                        bio_12 = c(1000, 3500))
-ell <- build_ellipsoid(range = range_df)
+ell <- build_ellipsoid(ranges = range_df)
 
 \donttest{
 ma_bios <- terra::rast(
@@ -118,17 +125,14 @@ pred_all <- predict(ell,
                     suitability_truncated = TRUE)
 colnames(pred_all)
 
-nicheR::plot_ellipsoid(object = ell, prediction = pred_all)
-#' nicheR::plot_ellipsoid(object = ell, prediction = pred_all, col_layer = "suitability")
-
-# Raster input: returns a SpatRaster
+# Raster input: returns a SpatRasters with as many layers as requested outputs
 pred_rast <- predict(ell,
                      newdata = ma_bios[[ell$var_names]],
                      include_suitability = TRUE,
                      suitability_truncated = TRUE)
-pred_rast
+names(pred_rast)
 
-terra::plot(pred_rast)
+terra::plot(pred_rast$suitability)
 
 # Adjust truncation level without refitting
 pred_80 <- predict(ell,

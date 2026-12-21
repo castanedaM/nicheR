@@ -4,7 +4,8 @@
 \alias{virtual_data}
 \title{Generate data based on a ellipsoidal niche}
 \usage{
-virtual_data(object, n = 100, truncate = FALSE, effect = "direct", seed = 1)
+virtual_data(object, n = 100, truncate = FALSE, sampling = "centroid",
+             seed = NULL)
 }
 \arguments{
 \item{object}{A \code{nicheR_ellipsoid} object containing at least
@@ -12,17 +13,18 @@ virtual_data(object, n = 100, truncate = FALSE, effect = "direct", seed = 1)
 
 \item{n}{Integer. The number of virtual points to generate. Default = 100.}
 
-\item{truncate}{Logical. If \code{TRUE} (default), points are constrained
+\item{truncate}{Logical. If \code{TRUE}, points are constrained
 within the confidence limit (\code{cl}) defined in the object.}
 
-\item{effect}{Character. The distribution pattern of points.
-\code{"direct"} (default) creates a concentration near the centroid.
-\code{"inverse"} creates higher density towards the edges.
+\item{sampling}{Character. The distribution pattern of points.
+\code{"centroid"} (default) creates a concentration near the centroid.
+\code{"edge"} creates higher density towards the edges.
 \code{"uniform"} distributes points evenly throughout the ellipsoid volume.
-Note: \code{"inverse"} and \code{"uniform"} require \code{truncate = TRUE}.}
+Note: \code{"edge"} and \code{"uniform"} require \code{truncate = TRUE}.}
 
-\item{seed}{Integer. Random seed for reproducibility. Default = 1.
-Set to \code{NULL} for no seeding.}
+\item{seed}{Integer or \code{NULL}. Random seed. With \code{NULL} (default),
+every run gives different results. Set a number to get the same results
+again.}
 }
 \value{
 A matrix with \code{n} rows and columns corresponding to the
@@ -40,22 +42,27 @@ covariance matrix, without any constraints on their location. The function
 uses eigen-decomposition to transform standard normal variables into the
 coordinate system defined by the ellipsoid's covariance structure.
 
-When \code{truncate = TRUE}, the function generates candidate points
-uniformly distributed within a bounding box (hyper-cube) defined by the
-ellipsoid's \code{axes_coordinates}. Points falling outside the ellipsoid
-(where Mahalanobis distance \eqn{Md >} \code{chi2_cutoff}) are removed.
-
-From this filtered pool, \code{n} points are selected using weighted random
-sampling without replacement. The weights are determined by the \code{effect}
+When \code{truncate = TRUE}, every point falls inside the ellipsoid, that
+is, where the squared Mahalanobis distance \eqn{Md \le} \code{chi2_cutoff}.
+How the points are distributed inside it depends on the \code{sampling}
 argument:
 \itemize{
-  \item \code{"direct"}: Weights are proportional to the multivariate normal
-  density (\eqn{\exp(-0.5 \times Md)}), clustering points near the centroid.
-  \item \code{"inverse"}: Weights are proportional to the complement of the
-  normal density (\eqn{1 - \exp(-0.5 \times Md)}), pushing points toward the edges.
-  \item \code{"uniform"}: All points within the ellipsoid have equal weight,
-  resulting in a uniform spatial distribution.
+  \item \code{"centroid"}: Points follow the multivariate normal density
+  (\eqn{\exp(-0.5 \times Md)}) truncated at the ellipsoid boundary, which
+  clusters them near the centroid. They are drawn from the normal
+  distribution itself, and the draws that fall outside are discarded.
+  \item \code{"edge"}: Points follow the complement of the normal density
+  (\eqn{1 - \exp(-0.5 \times Md)}), which pushes them toward the edges.
+  Candidates are drawn uniformly inside the ellipsoid and each one is kept
+  with a probability proportional to that weight.
+  \item \code{"uniform"}: All locations within the ellipsoid are equally
+  likely, resulting in a uniform distribution through its volume.
 }
+
+For \code{"edge"} and \code{"uniform"}, candidates are drawn uniformly
+within a bounding box around the ellipsoid, the centroid plus and minus
+\eqn{\sqrt{diag(\Sigma) \times}} \code{chi2_cutoff}, and those outside
+the ellipsoid are removed.
 }
 \examples{
 # Loading data
@@ -63,11 +70,11 @@ argument:
 data("ref_ellipse", package = "nicheR")
 
 # Generate virtual data from the reference niche
-vdata_direct <- virtual_data(ref_ellipse, n = 100, effect = "direct")
-vdata_inverse <- virtual_data(ref_ellipse, n = 100,
-                              effect = "inverse", truncate = TRUE)
+vdata_centroid <- virtual_data(ref_ellipse, n = 100, sampling = "centroid")
+vdata_edge <- virtual_data(ref_ellipse, n = 100,
+                           sampling = "edge", truncate = TRUE)
 
 # Check a sample of the generated data
-head(vdata_direct)
-head(vdata_inverse)
+head(vdata_centroid)
+head(vdata_edge)
 }

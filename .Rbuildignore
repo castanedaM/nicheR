@@ -10,3 +10,5 @@
 ^_pkgdown\.yml$
 ^cran-comments\.md$
 ^CRAN-SUBMISSION$
+^doc$
+^data-raw$

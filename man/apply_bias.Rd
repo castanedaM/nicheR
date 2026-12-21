@@ -2,58 +2,119 @@
 % Please edit documentation in R/apply_bias.R
 \name{apply_bias}
 \alias{apply_bias}
-\title{Apply sampling bias to suitability surfaces}
+\title{Apply sampling bias to prediction surfaces}
 \usage{
 apply_bias(prepared_bias, prediction, prediction_layer = NULL,
-                  effect_direction = "direct", verbose = TRUE)
+                  sampling = "centroid", method = "suitability",
+                  NA_out = FALSE, verbose = TRUE)
 }
 \arguments{
 \item{prepared_bias}{A single-layer \code{SpatRaster} composite bias
 surface, or the list output from \code{\link{prepare_bias}} containing
 a \code{composite_surface} element.}
 
-\item{prediction}{A \code{SpatRaster} containing one or more suitability
-layers with values in \code{[0, 1]}.}
+\item{prediction}{A \code{SpatRaster} containing one or more prediction
+layers, for example suitability or Mahalanobis distance.}
 
-\item{prediction_layer}{Character. Name of the layer to extract from
-\code{prediction} when it contains multiple layers. If \code{NULL}
-(default) and \code{prediction} has a single layer, that layer is used.}
+\item{prediction_layer}{Character. Name of the layer to use from
+\code{prediction}. Required when \code{prediction} contains multiple
+layers. If \code{NULL} (default) and \code{prediction} has a single
+layer, that layer is used.}
 
-\item{effect_direction}{Character. How the bias surface is applied to the
-suitability layer. \code{"direct"} (default) multiplies suitability by
-the bias directly — higher bias increases sampling probability.
-\code{"inverse"} multiplies by \eqn{1 - \text{bias}} — higher bias
-decreases sampling probability.}
+\item{sampling}{Character. Sampling strategy. One of \code{"centroid"}
+(default), \code{"edge"}, or \code{"uniform"}. Controls where within the
+niche the weight is highest.}
+
+\item{method}{Character. Weighting method. One of \code{"suitability"}
+(default) or \code{"mahalanobis"}. Must match the type of values in
+\code{prediction_layer}: suitability values must be in \code{[0, 1]},
+Mahalanobis distances must be non-negative.}
+
+\item{NA_out}{Logical. What to return outside the ellipsoid. If \code{FALSE}
+(default), cells outside a truncated niche are 0. If \code{TRUE}, all
+cells where suitability is zero are \code{NA}.}
 
 \item{verbose}{Logical. If \code{TRUE} (default), prints progress messages.}
 }
 \value{
 A named list of class \code{"nicheR_biased_surface"} containing:
 \itemize{
-  \item One \code{SpatRaster} per input suitability layer, named
-  \code{"<layer>_biased"}. The raster layer name includes the applied
-  direction (e.g., \code{"suitability_biased_direct"}).
+  \item One single-layer \code{SpatRaster} named
+  \code{"<layer>_<sampling>_biased"} (e.g.,
+  \code{"suitability_centroid_biased"}). The raster layer carries the
+  same name.
   \item \code{combination_formula}: a character string describing the
-  operation applied (e.g., \code{"suitability * bias"} or
-  \code{"suitability * (1-bias)"}).
+  operation applied: \code{"suitability * bias"},
+  \code{"(1 - suitability) * bias"}, \code{"exp(-Mahalanobis / 2) * bias"},
+  \code{"(1 - exp(-Mahalanobis / 2)) * bias"}, or \code{"bias"} for
+  \code{sampling = "uniform"}.
 }
 }
 \description{
-Applies a prepared composite sampling bias surface to a suitability raster
-by multiplication. The bias surface is aligned to the suitability grid when
-needed and the result is cropped and masked to the suitability domain. The
-output is a product of suitability and bias and is therefore no longer
-interpretable as a probability.
+Combines a prepared composite sampling bias surface with a prediction
+layer. The prediction is first turned into a sampling weight, following
+the same \code{sampling} and \code{method} rules as
+\code{\link{sample_data}}, and that weight is multiplied by the bias
+surface. The bias surface is aligned to the prediction grid when needed
+and the result is cropped and masked to the prediction domain. The output
+is a relative sampling weight and is no longer interpretable as a
+probability.
 }
 \details{
+The \code{sampling} and \code{method} arguments define the weight that is
+multiplied by the bias surface, the same way they define the sampling
+weights in \code{\link{sample_data}}:
+\itemize{
+  \item \code{sampling = "centroid"}: the suitability itself, higher near
+  the niche center.
+  \item \code{sampling = "edge"}: \eqn{1 - \text{suitability}}, higher
+  near the niche boundary.
+  \item \code{sampling = "uniform"}: a weight of 1 in every cell that has a
+  prediction, so the output is the bias surface limited to those cells.
+}
+
+With \code{method = "mahalanobis"}, the distance \eqn{D^2} is first
+converted to suitability with \eqn{\exp(-D^2 / 2)}, the same equation used
+by \code{\link{predict}} (Nunez-Penichet et al. 2021). Both methods give
+the same weights, so \code{method} only says which kind of layer is used.
+
+In a truncated suitability layer the zeros are the cells outside the niche,
+and their weight is 0 for the three \code{sampling} options. The function
+knows that a layer is truncated when its name contains \code{"trunc"}. In any
+other layer a zero is a real value (conditions very far from the centroid),
+and it is treated like the rest. With \code{NA_out = TRUE}, the zeros are
+\code{NA} in both cases.
+
+A cell with a weight of 0 is never drawn by \code{\link{sample_biased_data}},
+the same as a cell with \code{NA}. Cells where the prediction or the bias is
+\code{NA} are always \code{NA} in the output. This includes the cells outside
+the niche in a truncated Mahalanobis distance layer.
+
+The function stops when \code{method} disagrees with the layer name, for
+example \code{method = "mahalanobis"} on a layer called
+\code{"suitability_trunc"}. The two kinds of layer run in opposite
+directions, so the wrong pairing weights the wrong part of the niche. It
+warns when \code{method = "mahalanobis"} is used on an unnamed layer whose
+values all fall in \code{[0, 1]}.
+
+With \code{sampling = "edge"}, use a truncated layer to keep the weights inside
+the niche. The function gives a warning when the layer name does not contain
+\code{"trunc"}.
+
 The function performs the following steps:
 \enumerate{
   \item Extracts the composite bias surface from \code{prepared_bias}.
-  \item Verifies both bias and suitability values are within \code{[0, 1]}.
-  \item Aligns the bias surface to the suitability grid if geometries differ,
-  using \code{terra::resample()} with nearest-neighbor interpolation.
-  \item Multiplies suitability by the (possibly inverted) bias surface.
-  \item Crops and masks the output to the suitability domain.
+  \item Verifies the bias values are within \code{[0, 1]} and that the
+  prediction values agree with \code{method}.
+  \item Aligns the bias surface to the prediction grid if geometries
+  differ, using \code{terra::resample()} with nearest-neighbor
+  interpolation.
+  \item Turns the prediction into a weight according to \code{sampling}
+  and \code{method}.
+  \item Gives a weight of 0 to the cells outside a truncated niche, or
+  \code{NA} with \code{NA_out = TRUE}.
+  \item Multiplies the weight by the bias surface.
+  \item Crops and masks the output to the prediction domain.
 }
 }
 \examples{
@@ -63,19 +124,35 @@ pred_rast <- terra::rast(system.file("extdata/predictions_rast.tif",
 bias_rast <- terra::rast(system.file("extdata/ma_biases.tif",
                                      package = "nicheR"))
 
-# 1. Prepare and standardized bias layers
+# 1. Prepare and standardize bias layers
 bias <- prepare_bias(bias_surface = bias_rast[[1]],
                      effect_direction = "direct")
 
-# 2. Apply bias into suitability layer
+# 2. Apply bias to the suitability layer, weighting toward the centroid
 biased_pred <- apply_bias(prepared_bias = bias,
                           prediction = pred_rast,
                           prediction_layer = "suitability")
 
-terra::plot(biased_pred$suitability_biased)
+terra::plot(biased_pred$suitability_centroid_biased)
 
+# 3. Weight toward the niche edge instead, using Mahalanobis distance
+biased_edge <- apply_bias(prepared_bias = bias,
+                          prediction = pred_rast,
+                          prediction_layer = "Mahalanobis_trunc",
+                          sampling = "edge",
+                          method = "mahalanobis")
+
+biased_edge$combination_formula
+
+}
+\references{
+Nunez-Penichet C, Cobos ME, Soberon J (2021). Non-overlapping climatic
+niches and biogeographic barriers explain disjunct distributions of
+continental \emph{Urania} moths. Frontiers of Biogeography, 13(2).
+\doi{10.21425/F5FBG52142}
 }
 \seealso{
 \code{\link{prepare_bias}} to build the composite bias surface,
-  \code{\link{sample_biased_data}} to sample occurrences from the output.
+  \code{\link{sample_biased_data}} to sample data points from the output,
+  \code{\link{sample_data}} for the same weights without a bias surface.
 }
