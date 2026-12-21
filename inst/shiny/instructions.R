@@ -13,7 +13,8 @@ instructions <- list(
 
   about_app = HTML("An R package for building ellipsoid-based ecological virtual niches.\nBuild niche from environmental ranges, predict suitable
 areas, account for sampling bias, and generate virtual data, all in
-a single reproducible workflow."),
+a single reproducible workflow. Start with raster layers, a table, or no data
+at all (virtual mode)."),
 
   about_build = HTML("Define a species niche as an ellipsoid in environmental
 space using background layers and user-defined variable ranges."),
@@ -26,11 +27,12 @@ space using background layers and user-defined variable ranges."),
   ),
 
   about_predict = HTML("Project the ellipsoid onto raster layers or a data
-frame to produce continuous or binary suitability surfaces."),
+frame to get suitability and Mahalanobis distance, with or without truncation
+at the niche boundary."),
 
   about_predict_points = c(
     "Output: suitability, Mahalanobis distance, and truncated versions",
-    "Binarization uses the ellipsoid's own confidence level",
+    "Truncation uses the ellipsoid's own confidence level",
     "E-space and G-space plots included",
     "Batch predict across multiple saved versions"
   ),
@@ -40,7 +42,7 @@ generation toward areas with specific detection effort."),
 
   about_bias_points = c(
     "Optional but important for data-limited species",
-    "Accepts any raster matching the background extent",
+    "Accepts one or more raster layers, aligned to a common grid",
     "Applies a controlled bias to prediction layers",
     "Examples: urbanization, distance to water, road density, collector coverage, any detection proxy"
   ),
@@ -50,7 +52,7 @@ optionally weighted by the bias layer."),
 
   about_generate_points = c(
     "Specify number of data points",
-    "Output is a data frame of coordinates and environmental values",
+    "Output is a table of coordinates, or environmental values in virtual mode, with the settings used",
     "Batch generate across multiple saved versions",
     "Save batch generation or individual data frames"
   ),
