@@ -57,7 +57,20 @@ load_df_file <- function(path, ext){
          paste(class(obj), collapse = ", "))
   }
 
-  as.data.frame(obj)
+  obj <- as.data.frame(obj)
+
+  # write.csv() saves the row names by default, and they come back as a first
+  # column named X. With another x column in the table, that one would be
+  # taken as the longitude, so it is dropped.
+  first <- obj[[1]]
+  other_x <- grepl(X_COL_PATTERN, names(obj)[-1], ignore.case = TRUE)
+
+  if(identical(names(obj)[1], "X") && any(other_x) && is.numeric(first) &&
+     !anyNA(first) && all(first == round(first)) && !anyDuplicated(first)){
+    obj <- obj[, -1, drop = FALSE]
+  }
+
+  obj
 }
 
 

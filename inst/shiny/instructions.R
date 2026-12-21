@@ -33,7 +33,7 @@ at the niche boundary."),
   about_predict_points = c(
     "Output: suitability, Mahalanobis distance, and truncated versions",
     "Truncation uses the ellipsoid's own confidence level",
-    "E-space and G-space plots included",
+    "E-space plots, and G-space maps when the data have coordinates, including the suitable area",
     "Batch predict across multiple saved versions"
   ),
 
