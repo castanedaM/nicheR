@@ -21,8 +21,8 @@ columns matching \code{x} and \code{y}, and \code{col_layer} if provided.}
 \item{pts_col}{Character. Color for all points when \code{col_layer} is
 \code{NULL}. Default is \code{"#000000"} (black).}
 
-\item{pts_alpha}{Numeric in \code{[0, 1]}. Transparency of points when
-\code{col_layer} is \code{NULL}. Default is \code{1} (fully opaque).}
+\item{pts_alpha}{Numeric in \code{[0, 1]}. Transparency of points. Default is
+\code{1} (fully opaque).}
 
 \item{col_layer}{Character or \code{NULL}. Name of a column in \code{data}
  to use for coloring points by a continuous variable. If \code{NULL}
@@ -55,9 +55,9 @@ colored by a continuous variable (e.g., suitability) using a color palette.
 }
 \details{
 When \code{col_layer} is provided, points are colored by the values of that
-column mapped onto the palette. \code{NA}s in \code{col_layer} are removed
-before plotting; zeros are retained as valid values (e.g., truncated
-suitability predictions outside the ellipsoid boundary).
+column mapped onto the palette. Points where \code{col_layer} is \code{NA}
+or zero are not plotted. In a truncated prediction these are the points
+outside the ellipsoid.
 }
 \examples{
 data("ref_ellipse", package = "nicheR")

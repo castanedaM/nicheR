@@ -11,7 +11,7 @@ plot_ellipsoid(object, background = NULL, prediction = NULL,
  lty = 1, lwd = 1, col_ell = "#000000",col_bg = "#8A8A8A",
  pch = 1, alpha_bg = 1, alpha_ell = 1,
  cex_ell = 1, cex_bg = 1,
- fixed_lims = NULL,...)
+ fixed_lims = NULL, xlim = NULL, ylim = NULL, ...)
 }
 \arguments{
 \item{object}{A \code{nicheR_ellipsoid} object containing at least
@@ -78,6 +78,10 @@ Default is \code{1}.}
 \code{\link{plot_ellipsoid_pairs}} to enforce consistent axis scales across
  panels, but can also be set manually by the user. Default is \code{NULL}
 (limits computed from data).}
+
+\item{xlim, ylim}{Numeric vectors of length 2. Axis limits. If provided, they
+are used instead of \code{fixed_lims} and the limits computed from data.
+Default is \code{NULL}.}
 
 \item{...}{Additional graphical parameters passed to
 \code{\link[graphics]{plot}}.}

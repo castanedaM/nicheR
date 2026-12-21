@@ -86,7 +86,7 @@ original_par <- par(no.readonly = TRUE)
 
 ## Loading example data
 
-The lines of code below load the environmental raster data included in the `nicheR` package. These layers represent Bioclim variables for part of the Americas and will be used as background data to provide environmental context when visualizing ellipsoids.
+The lines of code below load the environmental raster data included in the `nicheR` package. These layers are 8 of the 19 WorldClim bioclimatic variables for part of the Americas and will be used as background data to provide environmental context when visualizing ellipsoids.
 
 ```{r data}
 # Load raster layers
@@ -164,6 +164,10 @@ ranges_from_stats(mean = c(bio_1 = 23.5, bio_12 = 1750),
                   sd = c(bio_1 = 1.2, bio_12 = 250),
                   cl = 0.95)
 ```
+
+<br>
+
+These ranges are a statistical estimate, and the warning tells us what to expect from them. `cl = 0.95` gives the mean ± 1.96 standard deviations, and `build_ellipsoid()` reads the ranges as ± 3 standard deviations, so the niche will be narrower than the values we gave. To keep the same standard deviation, use `cl = 0.9973`.
 
 <br>
 

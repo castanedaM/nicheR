@@ -12,14 +12,15 @@ In this version the following changes were made:
   console until closed and cannot run without a display.
 - Added `update_ellipsoid_centroid()`, which translates an ellipsoid through
   environmental space without changing its shape, size, or orientation.
-- [Changed the return value of `predict()` for `SpatRaster` input from a list
-  of single-layer rasters to a single multi-layer `SpatRaster`, matching the
-  layer names to the column names returned for data frame input. Code that
-  indexed the result by name continues to work; code that treated it as a
-  list may need updating.]
-- Added the vignette `shiny_app`, documenting the interface.
-- `shinydashboard` and `shinyjs` are declared in Imports. They are used by the
-  application in `inst/shiny/`.
+- Renamed some arguments and changed some defaults so the functions are
+  consistent with each other. All of these are listed in NEWS.md under
+  "Breaking changes".
+- Fixed bugs in sampling masks, bias layers, and communities, also listed in
+  NEWS.md.
+- Added the vignettes `shiny_app_vignette` and `concepts`.
+- Added a CITATION file.
+- `shiny`, `shinydashboard`, and `shinyjs` are declared in Imports. They are
+  used by `nicheR_gui()` and the application in `inst/shiny/`.
 
 ## Test environments
 
@@ -39,7 +40,7 @@ In this version the following changes were made:
 
 0 errors | 0 warnings | 2 notes
 
-* Installed size is 9.2Mb, of which 6.5Mb is `doc/`. The vignettes document a
+* Installed size is 9.8Mb, of which 7.0Mb is `doc/`. The vignettes document a
   workflow that is inherently visual, and the figures are needed to show what
   the ellipsoids and predictions look like.
 

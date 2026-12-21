@@ -247,7 +247,48 @@ build_range_defaults <- function(vars, has_bg_df){
 }
 
 
+# WARNINGS ----------------------------------------------------------------
+
+#' Show a package warning as a notification
+#'
+#' A normal R warning only reaches the console, so the user of the app would
+#' not see it. The id keeps the same message from showing more than once.
+#'
+#' @param w A warning condition.
+#'
+#' @noRd
+notify_warning <- function(w){
+  msg <- conditionMessage(w)
+
+  # Expected in a session built on a table with no coordinates
+  if(!grepl("missing 'x' and 'y'", msg, fixed = TRUE)){
+    showNotification(msg, type = "warning", duration = 10,
+                     id = gsub("[^A-Za-z0-9]", "", msg))
+  }
+
+  invokeRestart("muffleWarning")
+}
+
+
 # BIAS TAB ----------------------------------------------------------------
+
+#' Whether biased layers were made with NA outside the niche
+#'
+#' The layer name does not carry this, so it is recorded in bias_settings when
+#' the bias is applied. Reads session_data from the server environment.
+#'
+#' @param ell_id Ellipsoid id.
+#' @param layers Names of the biased layers.
+#'
+#' @returns A logical vector, one value per layer.
+#'
+#' @noRd
+bias_na_out <- function(ell_id, layers){
+  stored <- session_data$bias_settings$NA_out
+  vapply(layers, function(l) isTRUE(stored[[paste(ell_id, l, sep = "::")]]),
+         logical(1), USE.NAMES = FALSE)
+}
+
 
 #' Apply bias to one layer and merge the result into the biased list
 #'
@@ -260,6 +301,7 @@ build_range_defaults <- function(vars, has_bg_df){
 #' @param layer Name of the prediction layer to bias.
 #' @param prepared_bias Output of prepare_bias().
 #' @param sampling One of "centroid", "edge", or "uniform".
+#' @param NA_out Logical. NA outside a truncated niche, instead of 0.
 #'
 #' @details The method is derived from the layer name, the same way
 #'   generate_occ_for_ell() does it for sample_data().
@@ -268,7 +310,8 @@ build_range_defaults <- function(vars, has_bg_df){
 #'
 #' @noRd
 apply_bias_to_list <- function(biased_list, ell_id, pred_rast,
-                               layer, prepared_bias, sampling = "centroid"){
+                               layer, prepared_bias, sampling = "centroid",
+                               NA_out = FALSE){
 
   method <- if(grepl("mahalanobis", layer, ignore.case = TRUE)){
     "mahalanobis"
@@ -277,12 +320,15 @@ apply_bias_to_list <- function(biased_list, ell_id, pred_rast,
   }
 
   result <- tryCatch(
-    apply_bias(prepared_bias = prepared_bias,
-               prediction = pred_rast,
-               prediction_layer = layer,
-               sampling = sampling,
-               method = method,
-               verbose = FALSE),
+    withCallingHandlers(
+      apply_bias(prepared_bias = prepared_bias,
+                 prediction = pred_rast,
+                 prediction_layer = layer,
+                 sampling = sampling,
+                 method = method,
+                 NA_out = NA_out,
+                 verbose = FALSE),
+      warning = notify_warning),
     error = function(e){
       message("Apply bias failed for ", ell_id, " (", layer, "): ", e$message)
       NULL
@@ -321,7 +367,7 @@ apply_bias_to_list <- function(biased_list, ell_id, pred_rast,
 #'
 #' @noRd
 occ_set_fields <- c("mode", "layer", "n_occ", "seed", "sampling",
-                    "strict", "mask", "truncate")
+                    "strict", "replace", "mask", "truncate")
 
 #' Read one metadata attribute from a point set
 #'
@@ -395,7 +441,7 @@ occ_set_signature <- function(attrs){
 #'
 #' Virtual sets also always show sampling and truncation. Their layer is
 #' just "virtual", so unlike a raster layer name it says nothing about how
-#' the points were drawn.
+#' the points were drawn. Sets drawn with replacement always say so.
 #'
 #' @param occ_list Named list of point set data frames.
 #'
@@ -431,6 +477,8 @@ occ_set_labels <- function(occ_list){
       show
     }
 
+    if(identical(m$replace, "TRUE")) show_set <- unique(c(show_set, "replace"))
+
     parts <- vapply(show_set, function(f){
       v <- m[[f]]
       switch(f,
@@ -439,6 +487,7 @@ occ_set_labels <- function(occ_list){
              "seed" = paste0("seed ", v),
              "sampling" = v,
              "strict" = if(identical(v, "TRUE")) "strict" else "not strict",
+             "replace" = if(identical(v, "TRUE")) "with repl." else "no repl.",
              "mask" = if(identical(v, "none")) "no mask" else paste0("mask: ", v),
              "truncate" = if(identical(v, "TRUE")){
                "truncated"
@@ -449,6 +498,10 @@ occ_set_labels <- function(occ_list){
              },
              v)
     }, character(1))
+
+    # The name of a biased layer already ends in _biased, so the label is not
+    # repeated
+    parts <- parts[parts != occ_sampling_biased]
     paste(parts, collapse = ", ")
   }, character(1))
 
@@ -475,6 +528,7 @@ occ_set_labels <- function(occ_list){
 #' @param sampling_mask Optional SpatRaster restricting where points fall.
 #'   Raster predictions only.
 #' @param seed Integer random seed.
+#' @param replace Logical. Whether a cell can be drawn more than once.
 #' @param var_names The ellipsoid's variable names. Used for table
 #'   predictions, to pick the environmental columns kept in the result.
 #'
@@ -492,7 +546,7 @@ occ_set_labels <- function(occ_list){
 generate_occ_for_ell <- function(ell_id, pred_list, biased_list,
                                  layers, n_occ, sampling,
                                  strict, sampling_mask, seed = 123L,
-                                 var_names = NULL){
+                                 replace = FALSE, var_names = NULL){
 
   results <- list()
 
@@ -533,6 +587,7 @@ generate_occ_for_ell <- function(ell_id, pred_list, biased_list,
                            sampling_mask = sampling_mask,
                            seed = seed,
                            strict = strict,
+                           replace = replace,
                            verbose = FALSE),
         error = function(e){
           message("Biased generate failed for ", ell_id, " (", layer, "): ", e$message)
@@ -548,10 +603,8 @@ generate_occ_for_ell <- function(ell_id, pred_list, biased_list,
         "suitability"
       }
 
-      # sample_data() warns when a table has no x and y. That is expected
-      # for a table session, so the warning is not passed on.
       tryCatch(
-        suppressWarnings(
+        withCallingHandlers(
           sample_data(n = n_occ,
                       prediction = if(is_table) pred_as_df(pred) else source_rast,
                       prediction_layer = layer,
@@ -560,7 +613,9 @@ generate_occ_for_ell <- function(ell_id, pred_list, biased_list,
                       sampling_mask = if(is_table) NULL else sampling_mask,
                       seed = seed,
                       strict = strict,
-                      verbose = FALSE)
+                      replace = replace,
+                      verbose = FALSE),
+          warning = notify_warning
         ),
         error = function(e){
           message("Generate failed for ", ell_id, " (", layer, "): ", e$message)

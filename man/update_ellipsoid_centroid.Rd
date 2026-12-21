@@ -60,7 +60,7 @@ ell_shifted$centroid
 ell_shifted$ranges
 
 # The shape is untouched
-identical(ell$covariance_matrix, ell_shifted$covariance_matrix)
+identical(ell$cov_matrix, ell_shifted$cov_matrix)
 
 # Both niches in the same environmental space
 ma_bios <- terra::rast(

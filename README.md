@@ -1,4 +1,4 @@
-Ellipsoid-Based Virtual Niches and Visualization
+nicheR: An R package for constructing and visualizing ellipsoid-based virtual niches
 ================
 Mariana Castaneda-Guzman, Connor Hughes, Paanwaris Paansri, Marlon E.
 Cobos
@@ -233,7 +233,7 @@ choice has to invalidate everything downstream rather than silently
 leaving stale results in place. Second, comparing niche hypotheses
 requires bookkeeping that is tedious to do by hand. The app keeps a
 library of ellipsoids, records where each one came from, and stores
-predictions, biased surfaces, and occurrence sets separately for each,
+predictions, biased surfaces, and point sets separately for each,
 so that changing one hypothesis never overwrites another.
 
 ### Status of the project
@@ -245,10 +245,10 @@ nicheR workflow across four steps.
 a saved session, or from the bundled example data. Data can also be
 defined directly in environmental space with no geographic component.
 Tables without coordinates are supported and the app continues in
-environmental space only, matching the package behaviour where
+environmental space only, matching the package behavior where
 `predict()` accepts data frames and returns data frames.
 
-**Build.** Ranges can be set manually, from an occurrence table, or from
+**Build.** Ranges can be set manually, from a table of species data, or from
 published means and standard deviations, corresponding to
 `ranges_from_data()` and `ranges_from_stats()`. Covariances are set with
 one slider per variable pair, with limits computed so that the
@@ -263,12 +263,12 @@ pass, producing suitability and Mahalanobis surfaces in truncated and
 untruncated form. Results are stored per ellipsoid, and re-predicting
 one clears the downstream results that depended on the old prediction.
 
-**Bias.** Sampling effort layers are assigned directions, standardised,
+**Bias.** Sampling effort layers are assigned directions, standardized,
 and combined into a composite surface with `prepare_bias()`, then
 applied to a prediction with `apply_bias()`. The step is optional and
 can be skipped.
 
-**Generate.** data are drawn with `sample_data()`,
+**Generate.** Data are drawn with `sample_data()`,
 `sample_biased_data()`, or `virtual_data()`, depending on how the
 session started and whether bias was applied. Data sets accumulate
 rather than replace, so a series varying sample size or seed builds up
@@ -284,7 +284,9 @@ and all derived results, can be saved and reloaded. <br>
 ### Remaining work
 
 - Add community building and advanced visualization tabs.
-- Add and optional variable labels for better plotting.
+- Save several predictions for each ellipsoid, so different truncation
+  levels can be compared in the app.
+- Add an optional variable labels for better plotting.
 - Add an optional multiplier to bring variables onto a similar scale.
 - Merge the shinyApp branch into main after beta testing by the
   coauthors

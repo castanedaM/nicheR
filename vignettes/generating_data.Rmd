@@ -30,6 +30,7 @@ knitr::opts_chunk$set(
   - [Effect of the sampling argument](#effect-of-the-sampling-argument)
   - [Effect of the method argument](#effect-of-the-method-argument)
   - [Effect of the strict argument](#effect-of-the-strict-argument)
+  - [Effect of the replace argument](#effect-of-the-replace-argument)
   - [Generating data from a table](#generating-data-from-a-table)
 - [Generating biased data](#generating-biased-data)
 - [Save and import](#save-and-import)
@@ -118,13 +119,15 @@ The `virtual_data()` function generates points using only the ellipsoid. The poi
 
 ```{r virtual}
 # Generating virtual data
-virt_data <- virtual_data(object = ref_ellipse, n = 1000)
+virt_data <- virtual_data(object = ref_ellipse, n = 1000, seed = 1)
 
 # Check the first points
 head(virt_data)
 ```
 
 <br>
+
+The argument `seed` makes the draw repeatable. With a number, the function gives the same points every time. By default it is `NULL`, and every run gives different points. The other functions that generate data work the same way, and we set `seed` in all the examples so the results don't change.
 
 The result has one row per point and one column per variable of the niche. The points have environmental values only. They have no coordinates, because no geography is involved.
 
@@ -162,7 +165,8 @@ In the plot above, a few points are outside the ellipsoid. The normal distributi
 
 ```{r truncate}
 # Points are generated only inside the ellipsoid
-virt_trunc <- virtual_data(object = ref_ellipse, n = 1000, truncate = TRUE)
+virt_trunc <- virtual_data(object = ref_ellipse, n = 1000, truncate = TRUE,
+                           seed = 1)
 ```
 
 <br>
@@ -213,15 +217,15 @@ The options `"edge"` and `"uniform"` need a boundary to work with, so they can o
 ```{r virtual_sampling}
 # More points near the centroid
 virt_cent <- virtual_data(object = ref_ellipse, n = 500, truncate = TRUE,
-                          sampling = "centroid")
+                          sampling = "centroid", seed = 1)
 
 # More points near the boundary
 virt_edge <- virtual_data(object = ref_ellipse, n = 500, truncate = TRUE,
-                          sampling = "edge")
+                          sampling = "edge", seed = 1)
 
 # Points spread evenly
 virt_unif <- virtual_data(object = ref_ellipse, n = 500, truncate = TRUE,
-                          sampling = "uniform")
+                          sampling = "uniform", seed = 1)
 ```
 
 <br>
@@ -270,7 +274,7 @@ Below we show a general example of how to use this function. We will draw 100 po
 # Generating data from the prediction
 pts_basic <- sample_data(n = 100,
                          prediction = pred_rast,
-                         prediction_layer = "suitability_trunc")
+                         prediction_layer = "suitability_trunc", seed = 1)
 
 # Check the first points
 head(pts_basic)
@@ -334,17 +338,17 @@ As in `virtual_data()`, the argument `sampling` controls where in the niche the 
 # More points near the centroid
 pts_cent <- sample_data(n = 100, prediction = pred_rast,
                         prediction_layer = "suitability_trunc",
-                        sampling = "centroid", verbose = FALSE)
+                        sampling = "centroid", verbose = FALSE, seed = 1)
 
 # More points near the boundary
 pts_edge <- sample_data(n = 100, prediction = pred_rast,
                         prediction_layer = "suitability_trunc",
-                        sampling = "edge", verbose = FALSE)
+                        sampling = "edge", verbose = FALSE, seed = 1)
 
 # The same chance for every cell
 pts_unif <- sample_data(n = 100, prediction = pred_rast,
                         prediction_layer = "suitability_trunc",
-                        sampling = "uniform", verbose = FALSE)
+                        sampling = "uniform", verbose = FALSE, seed = 1)
 
 # Environmental values of the points
 env_cent <- terra::extract(pred_rast[[vars]], pts_cent[, c("x", "y")])
@@ -400,44 +404,21 @@ The points can also be drawn from a Mahalanobis distance layer. The argument `me
 pts_maha <- sample_data(n = 100, prediction = pred_rast,
                         prediction_layer = "Mahalanobis_trunc",
                         sampling = "centroid", method = "mahalanobis",
-                        verbose = FALSE)
-
-# Environmental values of the points
-env_maha <- terra::extract(pred_rast[[vars]], pts_maha[, c("x", "y")])
+                        verbose = FALSE, seed = 1)
 ```
 
 <br>
 
 Let's compare these points with the ones we drew from suitability, both with `sampling = "centroid"`.
 
-```{r method_plot, fig.width = 7, fig.height = 3.5, out.width = "95%"}
-# Plotting the data points
-par(mfrow = c(1, 2), cex = 0.6, mar = mars)  # set up the plotting area
-
-## Suitability
-plot_ellipsoid(ref_ellipse, background = back_data[, vars],
-               pch = ".", col_bg = "#9a9797", lwd = 2, fixed_lims = lims,
-               xlab = "Bio1 (Mean Annual Temperature)",
-               ylab = "Bio12 (Annual Precipitation)",
-               main = "Method: Suitability")
-
-add_data(env_cent, x = "bio_1", y = "bio_12",
-         pts_col = "#e10000", pch = 16, cex = 0.7)
-
-## Mahalanobis distance
-plot_ellipsoid(ref_ellipse, background = back_data[, vars],
-               pch = ".", col_bg = "#9a9797", lwd = 2, fixed_lims = lims,
-               xlab = "Bio1 (Mean Annual Temperature)",
-               ylab = "Bio12 (Annual Precipitation)",
-               main = "Method: Mahalanobis")
-
-add_data(env_maha, x = "bio_1", y = "bio_12",
-         pts_col = "#e10000", pch = 16, cex = 0.7)
+```{r method_compare}
+# Checking if the points are in the same cells
+identical(pts_cent[, c("x", "y")], pts_maha[, c("x", "y")])
 ```
 
 <br>
 
-Both methods put more points near the centroid, but the patterns are different. With suitability, the points form a cloud around the centroid. With Mahalanobis distance, there is a tight group of points at the centroid and the rest are spread over the niche. See [The two methods give different patterns](https://castanedam.github.io/nicheR/articles/concepts.html#the-two-methods-give-different-patterns) in the Concepts vignette for an explanation.
+The points are the same. The function converts the distance to suitability before calculating the weights, so both layers give the same sample when the seed is the same. See [The two methods give the same weights](https://castanedam.github.io/nicheR/articles/concepts.html#the-two-methods-give-the-same-weights) in the Concepts vignette for an explanation.
 
 <br>
 
@@ -454,7 +435,7 @@ To see why this argument matters, let's draw points near the boundary of the nic
 pts_loose <- sample_data(n = 100, prediction = pred_rast,
                          prediction_layer = "suitability_trunc",
                          sampling = "edge", strict = FALSE,
-                         verbose = FALSE)
+                         verbose = FALSE, seed = 1)
 
 # Environmental values of the points
 env_loose <- terra::extract(pred_rast[[vars]], pts_loose[, c("x", "y")])
@@ -496,6 +477,34 @@ With `strict = FALSE`, most of the points are outside the niche. With `"edge"`, 
 
 <br>
 
+### Effect of the replace argument
+
+By default a cell can be drawn only once, so there is one data point per cell at most. With `replace = TRUE`, a cell can be drawn more than once. This is what happens when a species is recorded many times in the same place.
+
+```{r replace}
+# Each cell can be drawn only once
+pts_once <- sample_data(n = 1000, prediction = pred_rast,
+                        prediction_layer = "suitability_trunc",
+                        sampling = "centroid", replace = FALSE,
+                        verbose = FALSE, seed = 1)
+
+# Each cell can be drawn more than once
+pts_repl <- sample_data(n = 1000, prediction = pred_rast,
+                        prediction_layer = "suitability_trunc",
+                        sampling = "centroid", replace = TRUE,
+                        verbose = FALSE, seed = 1)
+
+# Number of different cells in each set of points
+nrow(unique(pts_once[, c("x", "y")]))
+nrow(unique(pts_repl[, c("x", "y")]))
+```
+
+<br>
+
+Both sets have 1000 points, but the second one uses fewer cells, because the most suitable cells were drawn several times. The difference is larger when `n` is large compared to the number of cells. The two options answer different questions, so when describing a simulation, report which one was used. The function `sample_biased_data()` has the same argument.
+
+<br>
+
 ### Generating data from a table
 
 `sample_data()` also works when the prediction is a table. This is useful when the environmental data are a list of sites. As an example, we will predict the reference niche onto the background table and draw points from the result.
@@ -508,7 +517,7 @@ pred_table <- predict(ref_ellipse, newdata = back_data,
 # Generating data from the table
 pts_table <- sample_data(n = 100, prediction = pred_table,
                          prediction_layer = "suitability_trunc",
-                         verbose = FALSE)
+                         verbose = FALSE, seed = 1)
 
 # Check the first points
 head(pts_table)
@@ -528,7 +537,8 @@ The last option is to draw the points from a prediction that was combined with s
 # Generating data from the biased surface
 pts_bias <- sample_biased_data(n = 100,
                                prediction = biased_rast,
-                               prediction_layer = "suitability_centroid_biased")
+                               prediction_layer = "suitability_centroid_biased",
+                               seed = 1)
 
 # Check the first points
 head(pts_bias)
@@ -544,7 +554,7 @@ To see the effect of the bias, we will compare these points with points drawn fr
 # Generating data from suitability, without bias
 pts_nobias <- sample_data(n = 100, prediction = pred_rast,
                           prediction_layer = "suitability",
-                          sampling = "centroid", verbose = FALSE)
+                          sampling = "centroid", verbose = FALSE, seed = 1)
 
 # Environmental values of the two sets of points
 env_bias <- terra::extract(pred_rast[[vars]], pts_bias[, c("x", "y")])

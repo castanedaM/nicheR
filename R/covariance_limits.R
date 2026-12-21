@@ -1,58 +1,3 @@
-#' Find extreme covariance limits for a specific pair
-#'
-#' @description
-#' Calculates the maximum and minimum covariance values between two
-#' variables that maintain a positive definite (PD) matrix.
-#'
-#' @usage
-#' covariance_pairs(varcov_matrix, i = 1, j = 2, tol = 1e-6)
-#'
-#' @param varcov_matrix A square numerical matrix.
-#' @param i Integer. Row index of the covariance.
-#' @param j Integer. Column index of the covariance.
-#' @param tol Small value to subtract from limits to ensure strict PD.
-#'
-#' @return A numeric vector with min and max covariance limits.
-#'
-#'@importFrom stats uniroot
-#'
-#' @noRd
-
-covariance_pairs <- function(varcov_matrix, i = 1, j = 2, tol = 1e-6) {
-  n <- nrow(varcov_matrix)
-
-  # 2D Logic: Deterministic Solution
-  if (n == 2) {
-    limit <- sqrt(varcov_matrix[1, 1] * varcov_matrix[2, 2])
-    return(c(-limit + tol, limit - tol))
-  }
-
-  # N-Dimensional Case: Numerical Solution
-  det_func <- function(x, m, r, c) {
-    m[r, c] <- x
-    m[c, r] <- x
-    return(det(m))
-  }
-
-  ## Initial search limit based on 2D variances
-  search_l <- sqrt(varcov_matrix[i, i] * varcov_matrix[j, j])
-
-  ## Find roots with interval extension "yes" to ensure sign change
-  ### Max covariance (positive root)
-  up_r <- uniroot(det_func, lower = 0, upper = search_l,
-                  m = varcov_matrix, r = i, c = j,
-                  extendInt = "yes")$root
-
-  ### Min covariance (negative root)
-  lo_r <- uniroot(det_func, lower = -search_l, upper = 0,
-                  m = varcov_matrix, r = i, c = j,
-                  extendInt = "yes")$root
-
-  return(c(lo_r + tol, up_r - tol))
-}
-
-
-
 #' Calculate safe covariance ranges for positive definiteness
 #'
 #' @description
@@ -186,8 +131,9 @@ covariance_limits <- function(varcov_matrix, tol = 1e-6) {
 #' named vector where names follow the "dim1-dim2" format.
 #' @param tol Small value to subtract from limits to ensure strict PD.
 #'
-#' @return A list containing \code{up_mat} (updated matrix) and \code{limits}
-#' (data frame of safe limits for remaining zero-cov pairs).
+#' @return A list containing \code{updated_matrix} (the updated matrix) and
+#' \code{remaining_limits} (a data frame with the safe limits for the pairs
+#' that still have a covariance of zero).
 #'
 #' @export
 #'
@@ -231,6 +177,9 @@ update_covariance <- function(varcov_matrix, covariance = 0, tol = 1e-6) {
         warning(paste("Combination", name, "not found in matrix names."))
       }
     }
+  } else {
+    stop("'covariance' must be a single value or a named vector, ",
+         "like c(\"bio_1-bio_12\" = 100).")
   }
 
   # Immediate PD Check of the updated matrix

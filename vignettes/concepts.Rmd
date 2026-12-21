@@ -32,7 +32,7 @@ knitr::opts_chunk$set(
   - [Virtual mode](#virtual-mode)
   - [Tabular and spatial modes](#tabular-and-spatial-modes)
   - [Centroid, edge, and uniform](#centroid-edge-and-uniform)
-  - [The two methods give different patterns](#the-two-methods-give-different-patterns)
+  - [The two methods give the same weights](#the-two-methods-give-the-same-weights)
   - [Cells outside the niche](#cells-outside-the-niche)
 - [References](#references)
 
@@ -212,7 +212,7 @@ A smaller $D^2$ means environmental conditions are similar to those at the niche
 
 $$S(\mathbf{x}) = \exp\!\left(-\frac{1}{2} D^2(\mathbf{x})\right)$$
 
-This transformation is not arbitrary. The exponent in the MVN probability density function is exactly $-\frac{1}{2} D^2$, so suitability is the MVN density defined by $\boldsymbol{\mu}$ and $\boldsymbol{\Sigma}$, rescaled so that it equals one at the centroid. In other words, we are treating the niche as a multivariate Gaussian centered at $\boldsymbol{\mu}$ with covariance $\boldsymbol{\Sigma}$. Suitability declines toward the margins, so it can be used directly as a sampling weight.
+This transformation is not arbitrary. The exponent in the MVN probability density function is exactly $-\frac{1}{2} D^2$, so suitability is the MVN density defined by $\boldsymbol{\mu}$ and $\boldsymbol{\Sigma}$, rescaled so that it equals one at the centroid. In other words, we are treating the niche as a multivariate Gaussian centered at $\boldsymbol{\mu}$ with covariance $\boldsymbol{\Sigma}$. Suitability declines toward the margins, so it can be used directly as a sampling weight. Nuñez-Penichet et al. (2021) used the same equation to obtain suitability from ellipsoid niches.
 
 <br>
 
@@ -363,7 +363,7 @@ In virtual mode, `virtual_data()` draws points directly from the ellipsoid, with
 
 ### Tabular and spatial modes
 
-In tabular and spatial modes, `sample_data()` draws data points from a suitability or Mahalanobis prediction by weighted sampling without replacement. Every cell gets a weight, and at each draw the chance of choosing a cell is its weight divided by the sum of the weights of the cells not yet drawn. Only the relative size of the weights matters.
+In tabular and spatial modes, `sample_data()` draws data points from a suitability or Mahalanobis prediction by weighted sampling. Every cell gets a weight, and at each draw the chance of choosing a cell is its weight divided by the sum of the weights of all the cells available. By default the sampling is without replacement, so a cell that was drawn is no longer available and has one data point at most. With `replace = TRUE`, a cell can be drawn many times, and very suitable cells can have several data points. Only the relative size of the weights matters.
 
 In spatial mode, `sample_biased_data()` uses the values of a biased surface directly as weights, so the data points are shaped jointly by the niche and the observation process. It has no `sampling` or `method` argument. Those choices were made in `apply_bias()`.
 
@@ -375,74 +375,58 @@ In all cases sampling is over the cells of the supplied surface, so conditions t
 
 In `sample_data()` and `apply_bias()`, the `sampling` argument sets where in the niche the weights are the highest. The `method` argument states whether the layer holds suitability or Mahalanobis distance.
 
-| `sampling` | `method = "suitability"` | `method = "mahalanobis"` |
-|------------------------|------------------------|------------------------|
-| `"centroid"` | $S$ | $1 / D^2$ |
-| `"edge"` | $1 - S$ | $D^2$ |
-| `"uniform"` | 1 | 1 |
+| `sampling` | Weight |
+|------------------------|------------------------|
+| `"centroid"` | $S$ |
+| `"edge"` | $1 - S$ |
+| `"uniform"` | 1 |
 
-Suitability is the highest at the centroid, so it is used as it is for `"centroid"` and it is flipped as $1 - S$ for `"edge"`. $D^2$ is the lowest at the centroid, so it works the other way around. It is flipped as $1 / D^2$ for `"centroid"` and used as it is for `"edge"`.
+Suitability is the highest at the centroid, so it is used as it is for `"centroid"` and it is flipped as $1 - S$ for `"edge"`.
 
 Centroid sampling reproduces the expectation that abundance is highest near the center of the niche (Brown, 1984; Martínez-Meyer et al., 2013). Empirical support for this pattern is mixed (Dallas et al., 2017), so two other designs are provided. Edge sampling represents the opposite case, in which data points concentrate near the limits of tolerance, as can happen in populations at the margins of a range (Sexton et al., 2009). Uniform sampling gives every cell the same weight and serves as the reference for the other two.
 
 <br>
 
-### The two methods give different patterns
+### The two methods give the same weights
 
-The two methods agree on the direction of the weights, but the weights change with distance in different ways. The figure below shows the weight given to one cell at each distance from the centroid, from the centroid at 0 to the boundary of the niche at `r round(ref_ellipse$chi2_cutoff, 2)`.
+With `method = "mahalanobis"`, the distance is converted to suitability before the weights are calculated, with the same equation used by `predict()`: $S = \exp(-\frac{1}{2} D^2)$. The two layers describe the same niche on different scales, so they give the same weights and answer the same question. The `method` argument only tells the function which kind of layer it is receiving.
+
+The figure below shows the weight given to one cell at each distance from the centroid, from the centroid at 0 to the boundary of the niche at `r round(ref_ellipse$chi2_cutoff, 2)`.
 
 ```{r weights, echo=FALSE, fig.width=5, fig.height=3.5, out.width="70%", fig.align="center"}
 # Weights along the full range of distances inside the niche
-d2_line <- seq(0.05, ref_ellipse$chi2_cutoff, length.out = 200)
-w_line <- cbind(exp(-0.5 * d2_line), 1 / d2_line,
-                1 - exp(-0.5 * d2_line), d2_line)
+d2_line <- seq(0, ref_ellipse$chi2_cutoff, length.out = 200)
+w_line <- cbind(exp(-0.5 * d2_line), 1 - exp(-0.5 * d2_line))
 
-w_cols <- c("#1b9e77", "#d95f02", "#1b9e77", "#d95f02")
-w_ltys <- c(1, 1, 2, 2)
-w_labs <- c("Suitability, centroid", "Mahalanobis, centroid",
-            "Suitability, edge", "Mahalanobis, edge")
+w_cols <- c("#1b9e77", "#d95f02")
 
 par(mar = c(4, 4, 1, 1), cex = 0.8)
 
 # The weight of a cell by its distance from the centroid
-matplot(d2_line, w_line, type = "l", log = "y",
-        col = w_cols, lty = w_ltys, lwd = 2,
-        ylim = c(0.01, 200),
+matplot(d2_line, w_line, type = "l",
+        col = w_cols, lty = 1:2, lwd = 2, ylim = c(0, 1),
         xlab = expression(paste("Mahalanobis distance (", D^2, ")")),
-        ylab = "Weight of one cell (log scale)")
+        ylab = "Weight of one cell")
 
-legend("topright", legend = w_labs,
-       col = w_cols, lty = w_ltys, lwd = 2,
-       bty = "n", cex = 0.85)
+legend("right", legend = c("centroid", "edge"),
+       col = w_cols, lty = 1:2, lwd = 2, bty = "n")
 ```
 
 <br>
 
-A weight has no units. Sampling only uses the size of a weight relative to the other weights, so the shape of a line is what to compare between methods. The axis is on a log scale because $1 / D^2$ covers several orders of magnitude.
+A weight has no units. Sampling only uses the size of a weight relative to the other weights.
 
 The next figure shows what those shapes do to a sample. Each panel has 100 data points drawn from the reference niche with `sample_data()`. The gray points are the cells of the niche, and data points can only be drawn where there are cells.
 
-```{r sampled_points, echo=FALSE, warning=FALSE, fig.width=7, fig.height=6.5}
-# The four combinations of sampling and method
-designs <- data.frame(
-  sampling = c("centroid", "centroid", "edge", "edge"),
-  method = c("suitability", "mahalanobis", "suitability", "mahalanobis"),
-  layer = c("suitability_trunc", "Mahalanobis_trunc",
-            "suitability_trunc", "Mahalanobis_trunc"),
-  title = c("Suitability, centroid", "Mahalanobis, centroid",
-            "Suitability, edge", "Mahalanobis, edge"),
-  color = c("#1b9e77", "#d95f02", "#1b9e77", "#d95f02")
-)
+```{r sampled_points, echo=FALSE, warning=FALSE, fig.width=7, fig.height=3.5}
+par(mfrow = c(1, 2), mar = c(4, 4, 2, 1), cex = 0.7)
 
-par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
-
-for(i in 1:4){
-  # Draw 100 data points with this combination
+for(i in 1:2){
+  # Draw 100 data points with this sampling
   pts <- sample_data(n = 100, prediction = pred_ex,
-                     prediction_layer = designs$layer[i],
-                     sampling = designs$sampling[i],
-                     method = designs$method[i],
-                     verbose = FALSE)
+                     prediction_layer = "suitability_trunc",
+                     sampling = c("centroid", "edge")[i],
+                     verbose = FALSE, seed = 1)
 
   # The cells of the niche in gray, with the data points on top
   plot_ellipsoid(ref_ellipse,
@@ -450,21 +434,17 @@ for(i in 1:4){
                  pch = 16, cex_bg = 0.3, col_bg = "#d0d0d0", lwd = 2,
                  xlab = "Bio1 (Mean Annual Temperature)",
                  ylab = "Bio12 (Annual Precipitation)",
-                 main = designs$title[i])
+                 main = c("centroid", "edge")[i])
 
   add_data(pts, x = "bio_1", y = "bio_12",
-           pts_col = designs$color[i], pch = 16, cex = 0.9)
+           pts_col = w_cols[i], pch = 16, cex = 0.9)
 }
 ```
 
 <br>
 
-- With `"centroid"`, $S$ decreases at a steady rate, so the points form a cloud around the centroid that thins out toward the boundary. $1 / D^2$ is high only for the few cells closest to the centroid and changes little after that. The points form a tight group at the centroid, and the rest are spread over the niche.
-- With `"edge"`, $1 - S$ levels off a short distance from the centroid, so the points cover most of the niche. $D^2$ keeps increasing up to the boundary, so more of the points are near the edge.
-
-The tight group with Mahalanobis distance is made of a few cells. It changes with the resolution of the raster, and it is a smaller part of the sample as `n` grows.
-
-The method is part of the sampling design. When describing a simulation, report the method together with the sampling.
+- With `"centroid"`, $S$ decreases at a steady rate, so the points form a cloud around the centroid that thins out toward the boundary.
+- With `"edge"`, $1 - S$ is 0 at the centroid and levels off before the boundary, so the points leave the center almost empty and cover the rest of the niche.
 
 <br>
 
@@ -472,7 +452,7 @@ The method is part of the sampling design. When describing a simulation, report 
 
 In a truncated prediction, the cells outside the niche are 0 or `NA`. With `"edge"`, a suitability of 0 becomes a weight of 1, the highest possible, and with `"uniform"` every cell has the same weight. To keep the data points inside the niche, those cells are dropped before sampling.
 
-In `sample_data()` this is controlled by the `strict` argument. It is set automatically when the layer name contains "trunc", or when at least a quarter of the cells are zero or at least a quarter are missing. It should be set explicitly when a truncated layer is used. `apply_bias()` always drops those cells.
+In `sample_data()` this is controlled by the `strict` argument. It is set automatically when the layer name contains "trunc", or when at least a quarter of the cells are zero or at least a quarter are missing. It should be set explicitly when a truncated layer is used. `apply_bias()` gives a weight of 0 to the cells outside a truncated niche, or `NA` with `NA_out = TRUE`. Neither can be sampled. In a layer that is not truncated, a zero is a real value and it is kept.
 
 > The [Generate data](https://castanedam.github.io/nicheR/articles/generating_data.html) vignette shows both ways of generating data points and the effect of the `sampling`, `method`, and `strict` arguments.
 
@@ -499,6 +479,8 @@ Hutchinson, G. E. (1957). Concluding remarks. *Cold Spring Harbor Symposia on Qu
 Jiménez, L., & Soberón, J. (2022). Estimating the fundamental niche: Accounting for the uneven availability of existing climates in the calibration area. *Ecological Modelling*, 464, 109823. https://doi.org/10.1016/j.ecolmodel.2021.109823
 
 Martínez-Meyer, E., Díaz-Porras, D., Peterson, A. T., & Yáñez-Arenas, C. (2013). Ecological niche structure and rangewide abundance patterns of species. *Biology Letters*, 9(1), 20120637. https://doi.org/10.1098/rsbl.2012.0637
+
+Nuñez-Penichet, C., Cobos, M. E., & Soberón, J. (2021). Non-overlapping climatic niches and biogeographic barriers explain disjunct distributions of continental *Urania* moths. *Frontiers of Biogeography*, 13(2). https://doi.org/10.21425/F5FBG52142
 
 Phillips, S. J., Dudík, M., Elith, J., Graham, C. H., Lehmann, A., Leathwick, J., & Ferrier, S. (2009). Sample selection bias and presence-only distribution models: Implications for background and pseudo-absence data. *Ecological Applications*, 19(1), 181-197. https://doi.org/10.1890/07-2153.1
 

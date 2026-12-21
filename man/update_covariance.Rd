@@ -15,8 +15,9 @@ named vector where names follow the "dim1-dim2" format.}
 \item{tol}{Small value to subtract from limits to ensure strict PD.}
 }
 \value{
-A list containing \code{up_mat} (updated matrix) and \code{limits}
-(data frame of safe limits for remaining zero-cov pairs).
+A list containing \code{updated_matrix} (the updated matrix) and
+\code{remaining_limits} (a data frame with the safe limits for the pairs
+that still have a covariance of zero).
 }
 \description{
 Updates a variance-covariance matrix with specific values and identifies

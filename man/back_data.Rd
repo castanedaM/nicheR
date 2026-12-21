@@ -26,7 +26,8 @@ WorldClim 2.1, \url{https://www.worldclim.org}
 back_data
 }
 \description{
-A dataset containing geographic coordinates and eight bioclimatic variables
+A dataset containing geographic coordinates and 8 of the 19 WorldClim
+bioclimatic variables,
 used as a background point cloud for generating and testing niche ellipsoids.
 }
 \details{

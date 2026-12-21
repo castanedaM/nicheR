@@ -21,7 +21,14 @@
   ...
 )
 
-\method{predict}{nicheR_community}(object, newdata, prediction = "Mahalanobis", verbose = TRUE, ...)
+\method{predict}{nicheR_community}(
+  object,
+  newdata,
+  prediction = "Mahalanobis",
+  adjust_truncation_level = NULL,
+  verbose = TRUE,
+  ...
+)
 }
 \arguments{
 \item{object}{An object of the classes \code{"nicheR_ellipsoid"} or

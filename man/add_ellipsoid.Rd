@@ -37,8 +37,7 @@ Called for its side effect of adding lines to the current plot.
 \description{
 Draws the 2D boundary of a \code{nicheR_ellipsoid} object onto an existing
 environmental space plot created with \code{plot_ellipsoid()}. The boundary
-is computed as a cross-section of the ellipsoid at the chosen pair of
-dimensions.
+is the projection of the ellipsoid onto the chosen pair of dimensions.
 }
 \examples{
 data("example_sp_2", package = "nicheR")

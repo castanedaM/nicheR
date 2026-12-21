@@ -78,6 +78,10 @@ ellipsoid_calculator <- function(cov_matrix,
   if (nrow(cov_matrix) != ncol(cov_matrix)) {
     stop("'cov_matrix' must be a square matrix.")
   }
+  if (!isSymmetric(unname(cov_matrix))) {
+    stop("'cov_matrix' must be symmetric. The covariance between two variables ",
+         "has to be the same above and below the diagonal.")
+  }
   if (!is.numeric(centroid) || length(centroid) != ncol(cov_matrix)) {
     stop("'centroid' must be a numeric vector,
     with length equal to the number of columns in 'cov_matrix'.")
@@ -90,7 +94,7 @@ ellipsoid_calculator <- function(cov_matrix,
 
   # SPD + inverse
   chol_Sigma <- tryCatch(chol(cov_matrix), error = function(e) NULL)
-  if (is.null(chol_Sigma)) stop("Updated covariance matrix is not SPD.")
+  if (is.null(chol_Sigma)) stop("The covariance matrix is not positive definite.")
   Sigma_inv <- chol2inv(chol_Sigma)
 
   # Cutoff
@@ -347,7 +351,7 @@ update_ellipsoid_covariance <- function(object,
 #' ell_shifted$ranges
 #'
 #' # The shape is untouched
-#' identical(ell$covariance_matrix, ell_shifted$covariance_matrix)
+#' identical(ell$cov_matrix, ell_shifted$cov_matrix)
 #'
 #' # Both niches in the same environmental space
 #' ma_bios <- terra::rast(
@@ -382,14 +386,17 @@ update_ellipsoid_centroid <- function(ell, new_centroid, verbose = FALSE){
   old_centroid <- ell$centroid
   delta <- new_centroid - old_centroid
 
-  # Shift ranges and axis lengths by the same delta
+  # Shift ranges and axis coordinates by the same delta. Niches that come from
+  # ellipsoid_calculator() have no ranges, so there is nothing to shift.
   new_ranges <- ell$ranges
 
-  for(v in vars){
-    new_ranges[, v] <- sort(new_ranges[, v] + delta[[v]])
-  }
+  if(length(new_ranges) > 0){
+    for(v in vars){
+      new_ranges[, v] <- sort(new_ranges[, v] + delta[[v]])
+    }
 
-  rownames(new_ranges) <- c("min", "max")
+    rownames(new_ranges) <- c("min", "max")
+  }
 
   ell$axes_coordinates <- lapply(ell$axes_coordinates,
                                  function(a){

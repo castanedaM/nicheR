@@ -27,7 +27,7 @@ knitr::opts_chunk$set(
   - [Ellipsoid boundary only](#ellipsoid-boundary-only)
   - [Background points](#background-points)
   - [Prediction colored by a continuous variable](#prediction-colored-by-a-continuous-variable)
-  - [Truncated predictions and grey outside region](#truncated-predictions-and-grey-outside-region)
+  - [Truncated predictions and gray outside region](#truncated-predictions-and-gray-outside-region)
   - [Reversed palette and transparency](#reversed-palette-and-transparency)
   - [Subsampling large datasets](#subsampling-large-datasets)
   - [Fixed axis limits for comparing ellipsoids](#fixed-axis-limits-for-comparing-ellipsoids)
@@ -216,7 +216,7 @@ legend("topright",
 
 <br>
 
-### Truncated predictions and grey outside region
+### Truncated predictions and gray outside region
 
 When `col_layer` points to a truncated prediction column (`suitability_trunc` or `Mahalanobis_trunc`), `plot_ellipsoid()` automatically detects outside points, those with value zero or `NA`, and draws them in `col_bg`. Inside points are drawn on top in their palette color. Axis limits are computed from the full prediction extent so the view does not collapse to the ellipsoid interior.
 
@@ -432,7 +432,7 @@ rec_pred <- predict(ref_ellipse,
 
 par(mar = mars)
 
-# Background in grey
+# Background in gray
 plot_ellipsoid(ref_ellipse,
                background = back_data[, ref_ellipse$var_names],
                col_bg  = "#d4d4d4",
@@ -519,7 +519,7 @@ plot_ellipsoid_pairs(ellipse_3d,
 
 <br>
 
-The grey outside region and colored inside region behave identically to a single `plot_ellipsoid()` call with a truncated `col_layer`, applied consistently across every panel.
+The gray outside region and colored inside region behave identically to a single `plot_ellipsoid()` call with a truncated `col_layer`, applied consistently across every panel.
 
 <br>
 

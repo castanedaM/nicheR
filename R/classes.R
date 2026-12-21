@@ -86,6 +86,9 @@ new_nicheR_community <- function(ellipse_community, reference, pattern, n,
                                  bias = NA, thin_background = NA,
                                  resolution = NA, seed = NA) {
 
+  # A data frame can't hold a NULL, so no seed is saved as NA
+  if (is.null(seed)) seed <- NA
+
   details <- data.frame(
     pattern = pattern,
     n = n,

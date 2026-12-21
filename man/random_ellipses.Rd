@@ -6,11 +6,11 @@
 \usage{
 random_ellipses(object, background, n = 10, smallest_proportion = 0.1,
                 largest_proportion = 1.0, thin_background = FALSE,
-                resolution = 50, seed = 1)
+                resolution = 50, seed = NULL)
 }
 \arguments{
-\item{object}{A nicheR_ellipsoid object used as a reference ellipse
-(the biggest to be generated), and containing at least
+\item{object}{A nicheR_ellipsoid object with 2 variables, used as a
+reference ellipse (the biggest to be generated), and containing at least
 \code{cov_matrix} and \code{cl}.}
 
 \item{background}{Matrix or Dataframe. The 2D point cloud (coordinates)
@@ -34,8 +34,9 @@ Default = FALSE.}
 \item{resolution}{Integer. Number of cells per side in the grid to deal with
 point density variation across background. Default = 50.}
 
-\item{seed}{Integer. Random seed for reproducibility. Default = 1.
-Set to NULL for no seeding.}
+\item{seed}{Integer or \code{NULL}. Random seed. With \code{NULL} (default),
+every run gives different results. Set a number to get the same results
+again.}
 }
 \value{
 An object of class \code{nicheR_community} containing the generated

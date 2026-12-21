@@ -1,0 +1,13 @@
+bibentry(
+  bibtype = "Manual",
+  title = "nicheR: An R package for constructing and visualizing ellipsoid-based virtual niches",
+  author = c(
+    person("Mariana", "Castaneda-Guzman"),
+    person("Connor", "Hughes"),
+    person("Paanwaris", "Paansri"),
+    person(c("Marlon", "E."), "Cobos")
+  ),
+  year = if(is.null(meta$Date)) format(Sys.Date(), "%Y") else substr(meta$Date, 1, 4),
+  note = paste("R package version", meta$Version),
+  url = "https://CRAN.R-project.org/package=nicheR"
+)

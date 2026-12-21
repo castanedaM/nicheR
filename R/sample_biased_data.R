@@ -9,8 +9,8 @@
 #' data points.
 #'
 #' @usage sample_biased_data(n, prediction, prediction_layer = NULL,
-#'                           sampling_mask = NULL, seed = 1, verbose = TRUE,
-#'                           strict = NULL)
+#'                           sampling_mask = NULL, seed = NULL, verbose = TRUE,
+#'                           strict = NULL, replace = FALSE)
 #'
 #' @param n Integer. Number of data points to sample.
 #' @param prediction A \code{SpatRaster} or data frame containing the
@@ -19,14 +19,20 @@
 #'   sampling weights. Required when \code{prediction} contains multiple
 #'   layers or columns.
 #' @param sampling_mask A \code{SpatRaster} or \code{SpatVector} used to
-#'   restrict sampling to a geographic area. Only supported when
+#'   restrict sampling to a geographic area. With a \code{SpatRaster}, cells
+#'   that are \code{NA}, 0, or \code{FALSE} are left out. Only supported when
 #'   \code{prediction} is a \code{SpatRaster}.
-#' @param seed Integer. Random seed for reproducibility. Default is \code{1}.
+#' @param seed Integer or \code{NULL}. Random seed. With \code{NULL} (default),
+#'   every run gives different results. Set a number to get the same results
+#'   again.
 #' @param verbose Logical. If \code{TRUE} (default), prints progress messages.
 #' @param strict Logical or \code{NULL}. If \code{TRUE}, removes \code{NA} and
 #'   zero-valued cells before sampling. If \code{NULL} (default),
 #'   auto-detected from the layer name and the proportion of zeros and
 #'   \code{NA}s in the prediction values.
+#' @param replace Logical. If \code{FALSE} (default), a cell or row can be
+#'   drawn only once. If \code{TRUE}, it can be drawn more than once, and
+#'   \code{n} can be larger than the number of cells or rows.
 #'
 #' @details
 #' Prediction values are used directly as sampling weights, so they must be
@@ -41,10 +47,9 @@
 #' \code{"trunc"} or if the proportion of zeros or \code{NA}s exceeds 25\%.
 #'
 #' @return
-#' A data frame of sampled data points with the same columns as the
-#' input \code{prediction} (minus the internal \code{pred} column). If
-#' \code{prediction} is a \code{SpatRaster}, the output includes \code{x}
-#' and \code{y} coordinate columns.
+#' A data frame with one row per data point. If \code{prediction} is a table,
+#' it has the same columns as the table. If it is a \code{SpatRaster}, it has
+#' the coordinates \code{x} and \code{y}, and the value of the layer used.
 #'
 #' @seealso \code{\link{sample_data}} for unbiased sampling with explicit
 #'   strategy and method control, \code{\link{apply_bias}} for generating
@@ -66,9 +71,10 @@ sample_biased_data <- function(n,
                                prediction,
                                prediction_layer = NULL,
                                sampling_mask = NULL,
-                               seed = 1,
+                               seed = NULL,
                                verbose = TRUE,
-                               strict = NULL){
+                               strict = NULL,
+                               replace = FALSE){
 
   verbose_message(verbose, "Starting: sample_biased_data()\n")
 
@@ -77,8 +83,8 @@ sample_biased_data <- function(n,
   }
   n <- as.integer(n)
 
-  if(!is.numeric(seed) || length(seed) != 1L || is.na(seed)){
-    stop("'seed' must be a single number.")
+  if(!is.null(seed) && (!is.numeric(seed) || length(seed) != 1L || is.na(seed))){
+    stop("'seed' must be a single number or NULL.")
   }
 
   if(!is.logical(verbose) || length(verbose) != 1L){
@@ -87,6 +93,10 @@ sample_biased_data <- function(n,
 
   if(!is.null(strict) && (!is.logical(strict) || length(strict) != 1L || is.na(strict))){
     stop("'strict' must be TRUE, FALSE, or NULL.")
+  }
+
+  if(!is.logical(replace) || length(replace) != 1L || is.na(replace)){
+    stop("'replace' must be TRUE or FALSE.")
   }
 
   zero_prop_threshold <- 0.25
@@ -103,7 +113,8 @@ sample_biased_data <- function(n,
 
     if(!is.null(sampling_mask)){
       if(inherits(sampling_mask, "SpatRaster")){
-        r <- terra::mask(r, sampling_mask)
+        # Cells that are NA, 0, or FALSE in the mask are left out
+        r <- terra::mask(r, sampling_mask, maskvalues = c(NA, 0))
       } else if(inherits(sampling_mask, "SpatVector")){
         r <- terra::mask(r, sampling_mask)
       } else {
@@ -175,10 +186,6 @@ sample_biased_data <- function(n,
     stop("No valid prediction values available for sampling after filtering.")
   }
 
-  if(n > nrow(df)){
-    stop("'n' is larger than the number of available samples.")
-  }
-
   w <- df$pred
 
   if(any(w < 0, na.rm = TRUE)){
@@ -191,8 +198,16 @@ sample_biased_data <- function(n,
     stop("Sampling weights are all zero. Check your inputs.")
   }
 
-  set.seed(seed)
-  idx <- sample.int(nrow(df), size = n, replace = FALSE, prob = w)
+  # Cells with a weight of zero can't be drawn
+  if(!replace && n > sum(w > 0)){
+    stop("'n' is larger than the number of available samples. ",
+         "Use replace = TRUE to draw a cell more than once.")
+  }
+
+  if(!is.null(seed)){
+    set.seed(seed)
+  }
+  idx <- sample.int(nrow(df), size = n, replace = replace, prob = w)
 
   df$pred <- NULL
   out <- df[idx, , drop = FALSE]

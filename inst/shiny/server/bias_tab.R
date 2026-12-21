@@ -381,12 +381,14 @@ observeEvent(input$bias_prepare_btn, {
   mask_na <- isTRUE(input$bias_mask_na == "TRUE")
 
   result <- tryCatch(
-    prepare_bias(bias_surface = session_data$bias_raster,
-                 effect_direction = effect_direction,
-                 include_composite = TRUE,
-                 include_processed_layers = TRUE,
-                 mask_na = mask_na,
-                 verbose = FALSE),
+    withCallingHandlers(
+      prepare_bias(bias_surface = session_data$bias_raster,
+                   effect_direction = effect_direction,
+                   include_composite = TRUE,
+                   include_processed_layers = TRUE,
+                   mask_na = mask_na,
+                   verbose = FALSE),
+      warning = notify_warning),
     error = function(e){
       showNotification(paste("Bias preparation failed:", e$message),
                        type = "error", duration = 5)
@@ -596,6 +598,23 @@ output$bias_apply_ui <- renderUI({
       ),
 
       fluidRow(
+        column(width = 12,
+               tags$div(class = "tooltip-label-row",
+                        tags$span("Change zeros to NA", class = "text-widget-title"),
+                        tags$span(icon("circle-info"),
+                                  title = instructions$bias_na_out_tooltip,
+                                  class = "tooltip-icon")),
+               radioButtons("bias_na_out",
+                            label = NULL,
+                            choiceNames = list(
+                              tags$span("True", class = "text-widget-inner"),
+                              tags$span("False", class = "text-widget-inner")),
+                            choiceValues = c("TRUE", "FALSE"),
+                            selected = "FALSE",
+                            inline = TRUE))
+      ),
+
+      fluidRow(
         column(width = 12, class = "action-btn-row",
                if(has_applied){
                  actionButton("bias_cancel_apply_btn",
@@ -747,12 +766,19 @@ observeEvent(input$bias_apply_btn, {
     "centroid"
   }
 
+  NA_out <- identical(input$bias_na_out, "TRUE")
+
   is_all_pred <- identical(input$bias_prediction_layer, "all_pred")
 
   current_biased <- session_data$ellipsoid_prediction_list_biased
   if(is.null(current_biased)) current_biased <- list()
 
+  settings <- session_data$bias_settings
+  if(is.null(settings)) settings <- list()
+  if(is.null(settings$NA_out)) settings$NA_out <- list()
+
   n_success <- 0L
+  n_updated <- 0L
   n_skipped <- 0L
 
   for(id in selected_ids){
@@ -784,51 +810,60 @@ observeEvent(input$bias_apply_btn, {
         next
       }
 
-      prev_layers <- if(id %in% names(current_biased)){
-        terra::nlyr(current_biased[[id]])
-      } else {
-        0L
+      out_name <- paste0(layer, "_", sampling, "_biased")
+      out_key <- paste(id, out_name, sep = "::")
+      exists <- out_name %in% names(current_biased[[id]])
+
+      if(exists && identical(isTRUE(settings$NA_out[[out_key]]), NA_out)){
+        n_skipped <- n_skipped + 1L
+        next
       }
 
-      current_biased <- apply_bias_to_list(
-        biased_list = current_biased,
+      # The name does not say what is outside the niche, so the same layer
+      # with the other NA choice takes the place of the old one
+      base <- current_biased
+      if(exists){
+        keep <- setdiff(names(base[[id]]), out_name)
+        base[[id]] <- if(length(keep) > 0) base[[id]][[keep]] else NULL
+      }
+
+      res <- apply_bias_to_list(
+        biased_list = base,
         ell_id = id,
         pred_rast = pred,
         layer = layer,
         prepared_bias = session_data$prepared_bias,
-        sampling = sampling
+        sampling = sampling,
+        NA_out = NA_out
       )
 
-      new_layers <- if(id %in% names(current_biased)){
-        terra::nlyr(current_biased[[id]])
-      } else {
-        0L
-      }
-
-      if(new_layers > prev_layers){
-        n_success <- n_success + 1L
-      } else {
-        n_skipped <- n_skipped + 1L
+      if(out_name %in% names(res[[id]])){
+        current_biased <- res
+        settings$NA_out[[out_key]] <- NA_out
+        if(exists) n_updated <- n_updated + 1L else n_success <- n_success + 1L
       }
     }
   }
 
-  if(n_success == 0L && n_skipped > 0L){
+  if(n_success + n_updated == 0L && n_skipped > 0L){
     showNotification("All selected combinations already exist. No new layers added.",
                      type = "warning", duration = 4)
     return()
   }
 
-  if(n_success == 0L){
+  if(n_success + n_updated == 0L){
     showNotification("Bias application failed for all selected combinations.",
                      type = "error", duration = 4)
     return()
   }
 
   session_data$ellipsoid_prediction_list_biased <- current_biased
+  session_data$bias_settings <- settings
   bias_show_apply_form(FALSE)
 
-  msg <- paste0(n_success, " new biased layer(s) added.")
+  msg <- paste(c(if(n_success > 0L) paste0(n_success, " new biased layer(s) added."),
+                 if(n_updated > 0L) paste0(n_updated, " biased layer(s) updated.")),
+               collapse = " ")
   if(n_skipped > 0L){
     msg <- paste0(msg, " ", n_skipped, " already existed and were skipped.")
   }

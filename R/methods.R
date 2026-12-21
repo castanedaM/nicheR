@@ -163,6 +163,10 @@ predict.nicheR_ellipsoid <- function(object,
   if(!is.logical(mahalanobis_truncated) || length(mahalanobis_truncated) != 1L){
     stop("mahalanobis_truncated must be TRUE/FALSE.")
   }
+  if(!any(include_suitability, include_mahalanobis,
+          suitability_truncated, mahalanobis_truncated)){
+    stop("Nothing to predict. Set at least one of the outputs to TRUE.")
+  }
 
   # Core object attributes --------------------------------------------------
 
@@ -385,6 +389,7 @@ predict.nicheR_ellipsoid <- function(object,
 predict.nicheR_community <- function(object,
                                      newdata,
                                      prediction = "Mahalanobis",
+                                     adjust_truncation_level = NULL,
                                      verbose = TRUE,
                                      ...) {
 
@@ -446,6 +451,7 @@ predict.nicheR_community <- function(object,
   results_list <- lapply(seq_len(n_ell), function(i) {
     p <- predict.nicheR_ellipsoid(object = object$ellipse_community[[i]],
                                   newdata = newdata,
+                                  adjust_truncation_level = adjust_truncation_level,
                                   include_suitability = inc_suit,
                                   suitability_truncated = trunc_s,
                                   include_mahalanobis = inc_mahal,

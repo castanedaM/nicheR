@@ -15,10 +15,19 @@
 #' @param sd A named numeric vector of standard deviation values for each
 #' variable. Names must match those in `mean`.
 #' @param cl A numeric value indicating the confidence level (default 0.95).
+#' See Details.
 #' @param expand_min A named vector or list of percentages (e.g., 10 for 10%)
 #' defining how much to expand the minimum value of specific variables.
 #' @param expand_max A named vector or list of percentages defining how
 #' much to expand the maximum value of specific variables.
+#'
+#' @details
+#' The ranges from \code{ranges_from_stats()} are a statistical estimate. They
+#' hold the proportion \code{cl} of a normal distribution, so
+#' \code{cl = 0.95} is the mean \eqn{\pm 1.96} SD.
+#' \code{\link{build_ellipsoid}} reads ranges as \eqn{\pm 3} SD, so the SD of
+#' the niche can be different from the one given. The function gives a warning
+#' with the difference. Use \code{cl = 0.9973} to keep the same SD.
 #'
 #' @return
 #' A data.frame with the (potentially expanded) minimum and maximum
@@ -100,9 +109,13 @@ ranges_from_stats <- function(mean, sd, cl = 0.95, expand_min = NULL,
   }
 
   # Check that mean and sd share names and length
-  if (!all(names(mean) %in% names(sd)) || length(mean) != length(sd)) {
+  if (is.null(names(mean)) || !all(names(mean) %in% names(sd)) ||
+      length(mean) != length(sd)) {
     stop("'mean' and 'sd' must be named vectors sharing the same length and names.")
   }
+
+  # Put sd in the same order as mean
+  sd <- sd[names(mean)]
 
   # Check that at least one name in expand arguments matches names in mean/sd
   var_names <- names(mean)
@@ -142,6 +155,16 @@ ranges_from_stats <- function(mean, sd, cl = 0.95, expand_min = NULL,
     if (!is.null(expand_max) && var %in% names(expand_max)) {
       ranges[2, var] <- current_max + (abs_range * expand_max[[var]] / 100)
     }
+  }
+
+  # build_ellipsoid() reads the ranges as mean +/- 3 SD, so let the user know
+  # how the SD of the niche compares to the one they gave
+  pct <- unique(range(round(100 * (ranges[2, ] - ranges[1, ]) / 6 / sd)))
+
+  if (any(pct != 100)) {
+    warning("These ranges are a statistical estimate. The SD of the niche will be ",
+            "about ", paste(pct, collapse = " to "), "% of the SD you gave.",
+            call. = FALSE)
   }
 
   ranges_df <- as.data.frame(ranges)

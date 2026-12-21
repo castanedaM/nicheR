@@ -1,6 +1,7 @@
 #' Background environmental data for examples
 #'
-#' A dataset containing geographic coordinates and eight bioclimatic variables
+#' A dataset containing geographic coordinates and 8 of the 19 WorldClim
+#' bioclimatic variables,
 #' used as a background point cloud for generating and testing niche ellipsoids.
 #'
 #' @format A data frame with 10,047 rows and 10 variables:
@@ -145,8 +146,9 @@
 
 #' Bioclimatic variables for part of the Americas
 #'
-#' A \code{SpatRaster} containing 8 bioclimatic variables representing
-#' present-day climatic conditions for an area that covers parts of South
+#' A \code{SpatRaster} containing 8 of the 19 WorldClim
+#' bioclimatic variables (four for temperature and four for precipitation),
+#' representing present-day climatic conditions for an area that covers parts of South
 #' and North America. Variables were obtained at a 10 arc-minute resolution.
 #' Sourced from WorldClim 2.1: \url{https://worldclim.org/data/worldclim21.html}
 #'

@@ -390,10 +390,6 @@ dashboardPage(
                             br(),
 
                             fluidRow(
-                              uiOutput("predict_advanced_settings_ui")
-                            ),
-
-                            fluidRow(
                               column(width = 12,
                                      div(class = "action-btn-row",
                                          actionButton(inputId = "predict_run_btn",

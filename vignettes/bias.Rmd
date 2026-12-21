@@ -287,7 +287,7 @@ A surface obtained this way is included in the package as `applied_bias_rast.tif
 
 ### Keeping the weights inside the niche
 
-The layer `suitability` has values far from the niche too. They are tiny, but a data point could still be drawn there. To limit the surface to the niche, we use a truncated layer. `apply_bias()` removes the cells where the prediction is zero, so the cells outside the niche become `NA` and can't be sampled.
+The layer `suitability` has values far from the niche too. They are tiny, but a data point could still be drawn there. To limit the surface to the niche, we use a truncated layer. In a truncated layer the cells outside the niche are zero, and `apply_bias()` gives them a weight of 0, so they can't be sampled. If you prefer to have `NA` outside the niche, use `NA_out = TRUE`.
 
 ```{r apply_trunc}
 # Applying the bias surface to truncated suitability
@@ -358,13 +358,13 @@ terra::plot(biased_unif[[1]],
 
 <br>
 
-As shown in the plots, the three surfaces cover the same area, which is the niche, but the highest weights are in different places. With `"centroid"`, they are in well-sampled sites with conditions close to the centroid. With `"edge"`, they move to well-sampled sites near the boundary of the niche. With `"uniform"`, suitability makes no difference inside the niche, so the surface is the bias itself.
+As shown in the plots, the three surfaces have a weight of 0 outside the niche, but the highest weights inside it are in different places. With `"centroid"`, they are in well-sampled sites with conditions close to the centroid. With `"edge"`, they move to well-sampled sites near the boundary of the niche. With `"uniform"`, suitability makes no difference inside the niche, so the surface is the bias itself.
 
 <br>
 
 ### Effect of the method argument
 
-A Mahalanobis distance layer can be used in place of suitability. Distance is the lowest at the centroid, so the weight is calculated the other way around: 1 divided by the distance for `"centroid"`, and the distance itself for `"edge"`. The argument `method` tells the function which kind of layer it is receiving.
+A Mahalanobis distance layer can be used in place of suitability. The function converts the distance to suitability first, with the same equation used by `predict()`, and then calculates the weight. The argument `method` tells the function which kind of layer it is receiving.
 
 ```{r method}
 # Applying the bias surface to truncated Mahalanobis distance
@@ -395,25 +395,21 @@ biased_wrong <- apply_bias(prepared_bias = bias_prep,
 
 <br>
 
-Let's plot the surfaces obtained with the two methods, both with `"centroid"`.
+Let's compare the surfaces obtained with the two methods, both with `"centroid"`.
 
-```{r method_plot, fig.width = 7, fig.height = 3.5, out.width = "95%"}
-# Plotting area parameters
-par(mfrow = c(1, 2), cex = 0.7)
+```{r method_compare}
+# Values of the two surfaces
+values_suit <- terra::values(biased_cent[[1]])[, 1]
+values_maha <- terra::values(biased_maha[[1]])[, 1]
 
-# Plots
-terra::plot(biased_cent[[1]],
-            axes = FALSE, box = TRUE, mar = marsr,
-            main = "Method: Suitability")
-
-terra::plot(biased_maha[[1]],
-            axes = FALSE, box = TRUE, mar = marsr,
-            main = "Method: Mahalanobis")
+# Comparing the cells inside the niche
+inside <- !is.na(values_maha)
+all.equal(values_suit[inside], values_maha[inside], tolerance = 1e-6)
 ```
 
 <br>
 
-Both surfaces give more weight to sites near the centroid, but the patterns are different. With Mahalanobis distance, the few cells that are almost at the centroid get weights much higher than all the others, so most of the map looks dark. To learn what this means for the data points, see [The two methods give different patterns](https://castanedam.github.io/nicheR/articles/concepts.html#the-two-methods-give-different-patterns) in the Concepts vignette.
+The two surfaces are the same inside the niche. Outside, the first one is 0 and the second one is `NA`, because the truncated distance layer has no values there. Mahalanobis distance and suitability describe the same niche, so the choice of layer doesn't change the weights. To learn why, see [The two methods give the same weights](https://castanedam.github.io/nicheR/articles/concepts.html#the-two-methods-give-the-same-weights) in the Concepts vignette.
 
 <br>
 

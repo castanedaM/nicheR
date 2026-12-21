@@ -49,67 +49,6 @@ output$predict_layers_ui <- renderUI({
 })
 
 
-# ADVANCED SETTINGS -------------------------------------------------------
-
-# Truncation level for the ellipsoid picked in the selector, NULL for All
-# versions. If its current prediction used an adjustment, that level is shown,
-# so the box always matches the stored layers. Otherwise it is the
-# ellipsoid's own cl. With several ellipsoids there is no single default.
-predict_selected_cl <- reactive({
-  sel <- input$predict_ellipsoid_selected
-  if(is.null(sel) || identical(sel, "all")) return(NULL)
-  ell <- session_data$ellipsoid_list[[sel]]
-  if(is.null(ell)) return(NULL)
-  used <- session_data$prediction_settings[[sel]]$adjust_truncation_level
-  if(!is.null(used)) used else ell$cl
-})
-
-# Drawn once. Only the value follows the selection, through the observer
-# below, so the box does not snap shut every time the selection changes.
-output$predict_advanced_settings_ui <- renderUI({
-
-  req(!identical(session_data$input_mode, "virtual"))
-
-  cl <- isolate(predict_selected_cl())
-
-  box(title = tags$span("Advanced prediction settings",
-                        class = "text-section-header"),
-      width = 12,
-      collapsible = TRUE,
-      collapsed = TRUE,
-      p(instructions$predict_trunc_default, class = "text-muted-small"),
-      fluidRow(
-        column(width = 8,
-               tagList(tags$span("Truncation level adjustment",
-                                 class = "text-widget-title"),
-                       tags$span(icon("circle-info"),
-                                 title = instructions$predict_adjust_trunc_tooltip,
-                                 class = "tooltip-icon"))),
-        column(width = 4,
-               numericInput(inputId = "predict_adjust_trunc",
-                            label = NULL,
-                            value = if(is.null(cl)) NA else cl,
-                            min = 0.0001,
-                            max = 0.99999,
-                            step = 0.05))
-      )
-  )
-})
-
-# Picking another ellipsoid, or changing its cl on Build, resets the box to
-# that ellipsoid's own cl. All versions empties it.
-observeEvent(predict_selected_cl(), {
-
-  cl <- predict_selected_cl()
-
-  if(is.null(cl)){
-    shinyjs::runjs("$('#predict_adjust_trunc').val('').trigger('change');")
-  } else {
-    updateNumericInput(session, "predict_adjust_trunc", value = cl)
-  }
-}, ignoreNULL = FALSE, ignoreInit = TRUE)
-
-
 output$predict_next_step_ui <- renderUI({
 
   req(length(session_data$ellipsoid_prediction_list) > 0)
@@ -189,21 +128,6 @@ observeEvent(input$predict_run_btn, {
     return()
   }
 
-  trunc_val <- input$predict_adjust_trunc
-
-  # Guarded for length because an empty numeric input gives numeric(0), which
-  # makes the && chain return NA and if() throw
-  has_trunc <- length(trunc_val) == 1 && is.finite(trunc_val)
-
-  # Blank, or equal to the ellipsoid's own cl, means no adjustment. Only a
-  # value the user actually changed reaches predict(), so a prediction is
-  # never truncated at a level nobody chose.
-  trunc_for <- function(ell){
-    if(!has_trunc) return(NULL)
-    if(!is.null(ell$cl) && abs(trunc_val - ell$cl) < 1e-8) return(NULL)
-    trunc_val
-  }
-
   predict_one <- function(ell){
 
     newdata <- if(has_raster){
@@ -215,7 +139,6 @@ observeEvent(input$predict_run_btn, {
     tryCatch(
       predict(ell,
               newdata = newdata,
-              adjust_truncation_level = trunc_for(ell),
               include_suitability = isTRUE(input$predict_suitability),
               suitability_truncated = isTRUE(input$predict_suitability_trunc),
               include_mahalanobis = isTRUE(input$predict_mahalanobis),
@@ -252,14 +175,11 @@ observeEvent(input$predict_run_btn, {
     # downstream tab checks for
     session_data$ellipsoid_prediction_list[[id]] <- pred
 
-    # predict() arguments that cannot be recovered from the returned layers.
-    # Two predictions at different truncation levels are identical in name and
-    # shape, so the report has no way to tell them apart without this. The
-    # layer requests are stored for the same reason: predict() also returns
-    # the untruncated layers, and the truncated Mahalanobis comes back under
-    # the plain Mahalanobis name, so the layers do not show what was asked.
+    # The layer requests cannot be recovered from the returned layers:
+    # predict() also returns the untruncated layers, and the truncated
+    # Mahalanobis comes back under the plain Mahalanobis name, so the layers
+    # do not show what was asked.
     session_data$prediction_settings[[id]] <- list(
-      adjust_truncation_level = trunc_for(ell),
       keep_data = TRUE,
       layers_requested = c(
         predict_suitability = isTRUE(input$predict_suitability),
@@ -405,8 +325,7 @@ pred_layer_flags <- function(pred){
 
 # View, read-only. Loading the ellipsoid bumps ell_slot, and the slot
 # observer in predict_tab_plot.R moves the selector and sets the layer
-# checkboxes from what was requested. The truncation box follows through
-# predict_selected_cl(). Syncing here as well made two observers fight.
+# checkboxes from what was requested. Syncing here as well made two observers fight.
 observeEvent(input$predict_ell_view, {
 
   id <- input$predict_ell_view

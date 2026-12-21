@@ -5,7 +5,7 @@
 \title{Generate data based on a ellipsoidal niche}
 \usage{
 virtual_data(object, n = 100, truncate = FALSE, sampling = "centroid",
-             seed = 1)
+             seed = NULL)
 }
 \arguments{
 \item{object}{A \code{nicheR_ellipsoid} object containing at least
@@ -22,8 +22,9 @@ within the confidence limit (\code{cl}) defined in the object.}
 \code{"uniform"} distributes points evenly throughout the ellipsoid volume.
 Note: \code{"edge"} and \code{"uniform"} require \code{truncate = TRUE}.}
 
-\item{seed}{Integer. Random seed for reproducibility. Default = 1.
-Set to \code{NULL} for no seeding.}
+\item{seed}{Integer or \code{NULL}. Random seed. With \code{NULL} (default),
+every run gives different results. Set a number to get the same results
+again.}
 }
 \value{
 A matrix with \code{n} rows and columns corresponding to the

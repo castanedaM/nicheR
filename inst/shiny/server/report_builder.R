@@ -838,28 +838,17 @@ report_pred_layers <- function(pred, ell){
 
 #' Predict arguments for one stored prediction
 #'
-#' The layer arguments are recovered from the output. The truncation level
-#' leaves no trace there, so it is read from what the app recorded, and is
-#' omitted for sessions saved before that was stored.
+#' The layer arguments are recovered from the output.
 #'
-#' @param id The ell_id the prediction is stored under.
 #' @param pred The stored prediction.
 #' @param ell The ellipsoid it belongs to.
 #'
 #' @returns A named list of formatted argument values.
 #'
 #' @noRd
-report_pred_args <- function(id, pred, ell){
-
-  out <- lapply(report_pred_layers(pred, ell),
-                function(x) if(isTRUE(x)) "TRUE" else "FALSE")
-
-  lvl <- session_data$prediction_settings[[id]]$adjust_truncation_level
-  if(length(lvl) == 1 && is.finite(lvl)){
-    out$adjust_truncation_level <- report_num(lvl)
-  }
-
-  out
+report_pred_args <- function(pred, ell){
+  lapply(report_pred_layers(pred, ell),
+         function(x) if(isTRUE(x)) "TRUE" else "FALSE")
 }
 
 
@@ -954,10 +943,8 @@ report_pred_groups <- function(){
 
   if(length(ids) == 0) return(empty)
 
-  # Grouped on names as well as values, since a group carrying the truncation
-  # argument and one without differ in length and values alone could collide
   keys <- vapply(ids, function(id){
-    a <- report_pred_args(id, preds[[id]], session_data$ellipsoid_list[[id]])
+    a <- report_pred_args(preds[[id]], session_data$ellipsoid_list[[id]])
     paste(names(a), unlist(a), collapse = "|")
   }, character(1))
 
@@ -1075,7 +1062,7 @@ report_predict_prose <- function(ells, preds, n_group){
 #'
 #' @param ell The ellipsoid.
 #' @param pred Its stored prediction.
-#' @param id The ell_id, used to read the recorded predict settings.
+#' @param id The ell_id, used to leave this ellipsoid out of the comparison.
 #' @param obj Its object name in the emitted script.
 #' @param areas Named numeric vector of suitable area proportions for every
 #' predicted ellipsoid, used for the comparison sentence.
@@ -1100,18 +1087,6 @@ report_pred_ell_prose <- function(ell, pred, id, obj, areas){
   open <- paste0("Projecting **", ell$ell_name, "** onto ", n_units,
                  " produced ", nrow(stats), " layer",
                  if(nrow(stats) == 1) "" else "s", ".")
-
-  # The truncation override leaves no trace in the returned layers, so without
-  # this sentence a reader has no way to know the boundary was moved
-  lvl <- session_data$prediction_settings[[id]]$adjust_truncation_level
-  trunc_txt <- if(length(lvl) == 1 && is.finite(lvl)){
-    paste0(" The truncation level was set to ", report_num(lvl),
-           " rather than the confidence level of ", report_num(ell$cl),
-           " this niche was built with, so the boundary of the prediction sits ",
-           if(lvl < ell$cl) "tighter" else "wider", " than the ellipsoid.")
-  } else {
-    ""
-  }
 
   ranges <- paste0("- `", stats$layer, "` ranges from ",
                    report_num(signif(stats$min, 4)), " to ",
@@ -1150,7 +1125,7 @@ report_pred_ell_prose <- function(ell, pred, id, obj, areas){
     txt
   }
 
-  c(paste0(open, trunc_txt), "",
+  c(open, "",
     ranges, "",
     area, "",
     paste0("These surfaces are in `predictions[[\"", obj, "\"]]`."), "")
@@ -1188,7 +1163,7 @@ report_predict_section <- function(){
   objs <- report_ell_objects()[ids]
 
   args <- lapply(seq_along(ells), function(i){
-    report_pred_args(ids[i], preds[[i]], ells[[i]])
+    report_pred_args(preds[[i]], ells[[i]])
   })
 
   # The grouping and the name each group's list is given are decided by
@@ -1385,7 +1360,8 @@ report_bias_applied <- function(biased){
 #' Ellipsoids grouped by the bias applications they received
 #'
 #' Two ellipsoids share an emitted call only when their stored layers name the
-#' same prediction layers applied with the same sampling, and only when their
+#' same prediction layers applied with the same sampling and the same choice for
+#' the cells outside the niche, and only when their
 #' predictions live in the same emitted list, since the call subsets that list
 #' by name. Ellipsoids with no biased layers, or whose layer names did not
 #' parse, are dropped rather than guessed at.
@@ -1413,7 +1389,7 @@ report_bias_groups <- function(){
   keys <- vapply(ids, function(id){
     ap <- report_bias_applied(biased[[id]])
     if(nrow(ap) == 0 || any(is.na(ap$layer))) return(NA_character_)
-    paste(ap$layer, ap$sampling, collapse = "|")
+    paste(ap$layer, ap$sampling, bias_na_out(id, ap$name), collapse = "|")
   }, character(1))
 
   pred_obj <- pg$list_obj[match(ids, pg$id)]
@@ -1444,11 +1420,10 @@ report_bias_groups <- function(){
 #' Value summary of each biased layer, against the layer it came from
 #'
 #' The unbiased mean is carried alongside so the prose can report how much the
-#' composite reduced the surface. It is taken over the cells the biased layer
-#' kept, since apply_bias() drops the cells where the prediction is zero. The
+#' composite reduced the surface. It is taken over the cells where
+#' the biased layer has a weight. The
 #' comparison only means something when the weight is the layer itself
-#' (suitability with centroid, Mahalanobis with edge), which is checked in
-#' report_bias_ell_prose().
+#' (suitability with centroid), which is checked in report_bias_ell_prose().
 #'
 #' @param biased One element of ellipsoid_prediction_list_biased.
 #' @param pred The unbiased prediction for the same ellipsoid.
@@ -1468,13 +1443,15 @@ report_bias_layer_stats <- function(biased, pred){
 
   vals <- t(vapply(seq_len(nrow(ap)), function(i){
 
-    g <- terra::global(biased[[ap$name[i]]], c("min", "max", "mean"),
-                       na.rm = TRUE)
+    # Cells with no weight are left out, so the summary is for the cells
+    # where a data point can be drawn
+    b <- terra::subst(biased[[ap$name[i]]], 0, NA)
+    g <- terra::global(b, c("min", "max", "mean"), na.rm = TRUE)
 
     src <- if(inherits(pred, "SpatRaster") && !is.na(ap$layer[i]) &&
               ap$layer[i] %in% names(pred)){
       tryCatch(
-        terra::global(terra::mask(pred[[ap$layer[i]]], biased[[ap$name[i]]]),
+        terra::global(terra::mask(pred[[ap$layer[i]]], b),
                       "mean", na.rm = TRUE)[1, 1],
         error = function(e) NA_real_
       )
@@ -1529,10 +1506,8 @@ report_bias_data_code <- function(){
 
 #' Code that rebuilds the composite bias surface
 #'
-#' effect_direction is always written out. prepare_bias() declares its default
-#' as c("direct", "inverse") and match.arg(several.ok = TRUE) returns both
-#' elements when the argument is left alone, so the documented default does not
-#' resolve to a single direction and relying on it errors.
+#' effect_direction is always written out, so the script shows the direction
+#' used for each layer.
 #'
 #' Reads session_data from the enclosing server environment.
 #'
@@ -1587,7 +1562,8 @@ report_bias_prepare_code <- function(prepared){
 #' predictions live in the same emitted list.
 #'
 #' @param objs Object names of the ellipsoids in the group.
-#' @param ap The applied table shared by the group, from report_bias_applied().
+#' @param ap The applied table shared by the group, from report_bias_applied(),
+#'   with an NA_out column.
 #' @param pred_obj Name of the prediction list these ellipsoids sit in.
 #' @param out Name to give the resulting list.
 #'
@@ -1602,6 +1578,7 @@ report_bias_apply_code <- function(objs, ap, pred_obj, out){
       paste0("               prediction_layer = \"", ap$layer[i], "\","),
       paste0("               sampling = \"", ap$sampling[i], "\","),
       paste0("               method = \"", ap$method[i], "\","),
+      if(isTRUE(ap$NA_out[i])) "               NA_out = TRUE,",
       paste0("               verbose = FALSE)[[\"", ap$name[i], "\"]]",
              if(i < nrow(ap)) "," else ""))
   }))
@@ -1771,20 +1748,25 @@ report_bias_ell_prose <- function(ell, biased, pred, obj, out){
 
   samp <- unique(st$sampling)
 
+  maha_txt <- if(any(st$method == "mahalanobis", na.rm = TRUE)){
+    paste0(" Mahalanobis distances were converted to suitability first, as ",
+           "exp(-distance / 2).")
+  } else {
+    ""
+  }
+
   open <- paste0(
     "The composite was applied to ", nrow(st), " layer",
     if(nrow(st) == 1) "" else "s", " of the **", ell$ell_name,
     "** prediction, ", report_and(paste0("`", st$layer, "`")), ". ",
     if(length(samp) == 1 && identical(samp, "centroid")){
       paste0("Each layer was first turned into a weight that is highest near ",
-             "the center of the niche, the suitability itself or 1 over the ",
-             "Mahalanobis distance, and that weight was multiplied by the ",
-             "composite.")
+             "the center of the niche, which is the suitability, and that ",
+             "weight was multiplied by the composite.", maha_txt)
     } else if(length(samp) == 1 && identical(samp, "edge")){
       paste0("Each layer was first turned into a weight that is highest near ",
-             "the boundary of the niche, 1 minus the suitability or the ",
-             "Mahalanobis distance itself, and that weight was multiplied by ",
-             "the composite.")
+             "the boundary of the niche, which is 1 minus the suitability, and ",
+             "that weight was multiplied by the composite.", maha_txt)
     } else if(length(samp) == 1 && identical(samp, "uniform")){
       paste0("Every cell with a prediction was given the same weight, so ",
              "each surface is the composite alone, limited to the cells the ",
@@ -1793,13 +1775,16 @@ report_bias_ell_prose <- function(ell, biased, pred, obj, out){
       paste0("The sampling differed between layers, so they are not directly ",
              "comparable with one another.")
     },
-    " Cells where the prediction is zero were removed first, so nothing is ",
-    "weighted outside a truncated niche.")
+    if(any(grepl("trunc", st$layer, ignore.case = TRUE))){
+      paste0(" In truncated layers, the cells outside the niche have a weight ",
+             "of zero or no value, so no data points can be drawn there.")
+    } else {
+      ""
+    })
 
   # The mean before bias is only comparable when the weight is the layer
   # itself. Any other weight sits on a different scale from its source layer.
-  same_scale <- (st$method == "suitability" & st$sampling == "centroid") |
-    (st$method == "mahalanobis" & st$sampling == "edge")
+  same_scale <- st$method == "suitability" & st$sampling == "centroid"
   same_scale[is.na(same_scale)] <- FALSE
 
   show_red <- same_scale & !is.na(st$source_mean) & st$source_mean != 0
@@ -1877,6 +1862,7 @@ report_bias_section <- function(){
     ids <- grp$id[sel]
     out <- grp$list_obj[match(ids[1], grp$id)]
     ap <- report_bias_applied(biased[[ids[1]]])
+    ap$NA_out <- bias_na_out(ids[1], ap$name)
 
     open <- if(multi){
       c("***", "",
@@ -2002,6 +1988,7 @@ report_occ_sets <- function(){
                       layer = character(0), mode = character(0),
                       n_occ = numeric(0), n = numeric(0), seed = numeric(0),
                       sampling = character(0), strict = logical(0),
+                      replace = logical(0),
                       mask = character(0), truncate = logical(0),
                       biased = logical(0),
                       source_obj = character(0), stringsAsFactors = FALSE)
@@ -2034,6 +2021,7 @@ report_occ_sets <- function(){
                  seed = as.numeric(occ_meta(df, "seed", NA)),
                  sampling = as.character(occ_meta(df, "sampling", NA)),
                  strict = as.logical(occ_meta(df, "strict", NA)),
+                 replace = isTRUE(occ_meta(df, "replace")),
                  mask = as.character(occ_meta(df, "mask", "none")),
                  truncate = as.logical(occ_meta(df, "truncate", NA)),
                  biased = bias,
@@ -2162,6 +2150,7 @@ report_occ_code <- function(objs, row, out){
       if(!is.null(mask_arg)) c(sampling_mask = mask_arg),
       seed = report_num(row$seed),
       strict = strict_arg,
+      replace = if(isTRUE(row$replace)) "TRUE" else "FALSE",
       verbose = "FALSE")
   } else {
     c(n = report_num(row$n_occ),
@@ -2172,6 +2161,7 @@ report_occ_code <- function(objs, row, out){
       if(!is.null(mask_arg)) c(sampling_mask = mask_arg),
       seed = report_num(row$seed),
       strict = strict_arg,
+      replace = if(isTRUE(row$replace)) "TRUE" else "FALSE",
       verbose = "FALSE")
   }
 
@@ -2254,14 +2244,15 @@ report_occ_weight_prose <- function(row){
     }
   } else {
     if(identical(row$sampling, "centroid")){
-      paste0("Weights were inversely proportional to `", row$layer,
-             "`, a distance, so the smallest distances were the most likely to ",
-             "be drawn and the data points concentrate near the center of the ",
-             "niche.")
+      paste0("Weights were proportional to suitability, calculated from `",
+             row$layer, "` as exp(-distance / 2), so the smallest distances ",
+             "were the most likely to be drawn and the data points concentrate ",
+             "near the center of the niche.")
     } else {
-      paste0("Weights were proportional to `", row$layer, "`, a distance, so ",
-             "the largest distances were the most likely to be drawn and the ",
-             "data points concentrate near the boundary of the niche.")
+      paste0("Weights were proportional to 1 minus suitability, calculated ",
+             "from `", row$layer, "` as exp(-distance / 2), so the largest ",
+             "distances were the most likely to be drawn and the data points ",
+             "concentrate near the boundary of the niche.")
     }
   }
 }
@@ -2362,8 +2353,8 @@ report_occ_group_prose <- function(row, members, objs, out){
 
   strict_txt <- if(!virtual && length(row$strict) == 1 && !is.na(row$strict)){
     if(isTRUE(row$strict)){
-      paste0("Cells with no value and cells equal to zero were removed before ",
-             "sampling, so every data point falls somewhere the layer treats as ",
+      paste0("Cells with no value and cells with zero suitability were ",
+             "removed before sampling, so every data point falls somewhere the layer treats as ",
              "inside the niche.")
     } else {
       paste0("Cells equal to zero were kept as candidates, so data points can fall ",
@@ -2372,6 +2363,15 @@ report_occ_group_prose <- function(row, members, objs, out){
     }
   } else {
     ""
+  }
+
+  replace_txt <- if(virtual){
+    ""
+  } else if(isTRUE(row$replace)){
+    paste0("Points were drawn with replacement, so the same cell can appear ",
+           "more than once.")
+  } else {
+    "Points were drawn without replacement, so each cell appears once at most."
   }
 
   mask_txt <- if(!virtual && !is.na(row$mask) &&
@@ -2400,8 +2400,8 @@ report_occ_group_prose <- function(row, members, objs, out){
                      "each set came from, so one table is pulled out with, for ",
                      "example, `", out, "[[\"", objs[1], "\"]]`.")
 
-  body <- paste(c(open, weights, trunc_txt, strict_txt, mask_txt)[
-    nzchar(c(open, weights, trunc_txt, strict_txt, mask_txt))], collapse = " ")
+  body <- c(open, weights, trunc_txt, strict_txt, replace_txt, mask_txt)
+  body <- paste(body[nzchar(body)], collapse = " ")
 
   c(body, "", counts, tail_txt, "")
 }
@@ -2472,7 +2472,8 @@ report_citation <- function(){
     if(!is.null(cit)){
       paste0("> ", unlist(strsplit(cit, "\n")))
     } else {
-      "> Castaneda-Guzman M., Hughes C., Paansri P., Cobos M. E. (2026). nicheR."
+      c("> Castaneda-Guzman M, Hughes C, Paansri P, Cobos ME (2026). nicheR: An R",
+        "> package for constructing and visualizing ellipsoid-based virtual niches.")
     },
     "",
     "You can regenerate this citation at any time with `citation(\"nicheR\")`.",

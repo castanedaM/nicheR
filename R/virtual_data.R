@@ -7,7 +7,7 @@
 #'
 #' @usage
 #' virtual_data(object, n = 100, truncate = FALSE, sampling = "centroid",
-#'              seed = 1)
+#'              seed = NULL)
 #'
 #' @param object A \code{nicheR_ellipsoid} object containing at least
 #'   \code{centroid} and \code{cov_matrix}.
@@ -19,8 +19,9 @@
 #'   \code{"edge"} creates higher density towards the edges.
 #'   \code{"uniform"} distributes points evenly throughout the ellipsoid volume.
 #'   Note: \code{"edge"} and \code{"uniform"} require \code{truncate = TRUE}.
-#' @param seed Integer. Random seed for reproducibility. Default = 1.
-#'   Set to \code{NULL} for no seeding.
+#' @param seed Integer or \code{NULL}. Random seed. With \code{NULL} (default),
+#'   every run gives different results. Set a number to get the same results
+#'   again.
 #'
 #' @details
 #' When \code{truncate = FALSE}, the function generates points from a standard
@@ -75,7 +76,7 @@ virtual_data <- function(object,
                          n = 100,
                          truncate = FALSE,
                          sampling = "centroid",
-                         seed = 1) {
+                         seed = NULL) {
   # Detecting potential errors
   if (missing(object)) {
     stop("Argument 'object' is required.")

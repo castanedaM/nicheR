@@ -610,12 +610,21 @@ range_preview <- reactive({
 
            cl <- if(!is.null(input$build_range_cl_stats)) input$build_range_cl_stats else 0.95
 
-           range_stats <- ranges_from_stats(mean = means, sd = sds, cl = cl,
-                                            expand_min = as.list(expand_min),
-                                            expand_max = as.list(expand_max))
+           # This runs on every edit, so the warning is kept and shown once,
+           # when the ellipsoid is built
+           note <- NULL
+           range_stats <- withCallingHandlers(
+             ranges_from_stats(mean = means, sd = sds, cl = cl,
+                               expand_min = as.list(expand_min),
+                               expand_max = as.list(expand_max)),
+             warning = function(w){
+               note <<- conditionMessage(w)
+               invokeRestart("muffleWarning")
+             })
 
            list(mins = range_stats["min", ],
                 maxs = range_stats["max", ],
+                note = note,
                 inputs = list(method = "stats",
                               min = as.list(range_stats["min", ]),
                               max = as.list(range_stats["max", ]),
@@ -868,6 +877,10 @@ observeEvent(input$build_init_ell_btn, {
 
   showNotification("Ellipsoid built successfully.",
                    type = "message", duration = 4)
+
+  if(!is.null(ranges$note)){
+    showNotification(ranges$note, type = "warning", duration = 10)
+  }
 })
 
 

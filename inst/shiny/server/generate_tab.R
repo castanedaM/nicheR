@@ -180,12 +180,12 @@ output$generate_controls_ui <- renderUI({
                uiOutput("generate_surface_ui"))
       ),
 
-      # Applies to the unbiased surfaces. A biased surface from apply_bias()
-      # has no zero-prediction cells left, so strict changes nothing there.
+      # Applies to the unbiased surfaces. In a biased surface the values are
+      # the weights, so a zero is never drawn and strict changes nothing there.
       # Grayed out while only biased surfaces are ticked, see the observer
       # under generate_surface_ui.
       fluidRow(
-        column(width = 12,
+        column(width = 6,
                id = "generate_strict_wrap",
                class = if(length(isolate(input$generate_surface)) == 0 &&
                           length(isolate(input$generate_surface_biased)) > 0) "gen-disabled",
@@ -201,6 +201,22 @@ output$generate_controls_ui <- renderUI({
                               tags$span("False", class = "text-widget-inner")),
                             choiceValues = c("TRUE", "FALSE"),
                             selected = "TRUE",
+                            inline = TRUE)),
+
+        # Applies to every surface, so it is never grayed out
+        column(width = 6,
+               tags$div(class = "tooltip-label-row",
+                        tags$span("With replacement", class = "text-widget-title"),
+                        tags$span(icon("circle-info"),
+                                  title = instructions$generate_replace_tooltip,
+                                  class = "tooltip-icon")),
+               radioButtons("generate_replace",
+                            label = NULL,
+                            choiceNames = list(
+                              tags$span("True", class = "text-widget-inner"),
+                              tags$span("False", class = "text-widget-inner")),
+                            choiceValues = c("TRUE", "FALSE"),
+                            selected = "FALSE",
                             inline = TRUE))
       ),
 
@@ -638,7 +654,7 @@ observeEvent(input$generate_run_btn, {
     attrs <- list(mode = "virtual", layer = "virtual", n_occ = n,
                   seed = seed,
                   sampling = sampling,
-                  strict = NA, mask = "none",
+                  strict = NA, replace = NA, mask = "none",
                   truncate = truncate)
 
     key <- occ_set_signature(attrs)
@@ -738,6 +754,8 @@ observeEvent(input$generate_run_btn, {
   # Default to TRUE rather than NULL if the radio has not reported yet
   strict <- !identical(input$generate_strict, "FALSE")
 
+  replace <- identical(input$generate_replace, "TRUE")
+
   n_occ <- as.integer(input$generate_n_occ)
 
   # One run per sampling strategy for the unbiased surfaces, plus one for
@@ -806,6 +824,7 @@ observeEvent(input$generate_run_btn, {
                                   strict = strict,
                                   sampling_mask = sampling_mask,
                                   seed = seed,
+                                  replace = replace,
                                   var_names = session_data$ellipsoid_list[[id]]$var_names)
 
       n_attempted <- n_attempted + length(run$layers)
@@ -829,6 +848,7 @@ observeEvent(input$generate_run_btn, {
                       seed = seed,
                       sampling = if(biased) occ_sampling_biased else run$sampling,
                       strict = strict,
+                      replace = replace,
                       mask = mask_name,
                       mode = "raster",
                       truncate = NA)
@@ -908,6 +928,7 @@ generate_occ_index <- reactive({
       seed = occ_meta(df, "seed"),
       n_occ = occ_meta(df, "n_occ"),
       sampling = occ_sampling(df),
+      replace = isTRUE(occ_meta(df, "replace")),
       stringsAsFactors = FALSE
     )
   })
@@ -938,15 +959,17 @@ generate_occ_table <- function(idx_rows){
                       seed = occ_meta(df, "seed"),
                       sampling = occ_sampling(df),
                       strict = occ_meta(df, "strict"),
+                      replace = isTRUE(occ_meta(df, "replace")),
                       truncate = occ_meta(df, "truncate"),
                       df,
                       stringsAsFactors = FALSE)
 
-    # Each mode keeps the column that applies to it. Raster sets have strict,
-    # and carry truncation in the layer name. Virtual sets have no layer name
-    # to carry truncation, and no strict.
+    # Each mode keeps the columns that apply to it. Raster sets have strict
+    # and replace, and carry truncation in the layer name. Virtual sets have no layer name
+    # to carry truncation, and no strict or replace.
     if(identical(occ_meta(df, "mode"), "virtual")){
       out$strict <- NULL
+      out$replace <- NULL
     } else {
       out$truncate <- NULL
     }
@@ -971,7 +994,8 @@ observe({
         filename = function(){
           r <- generate_occ_index()[my_i, ]
           nm <- gsub("[^A-Za-z0-9_-]", "_",
-                     paste0(r$ell_name, "_", r$layer, "_n", r$n_occ, "_seed", r$seed))
+                     paste0(r$ell_name, "_", r$layer, "_n", r$n_occ, "_seed", r$seed,
+                            if(r$replace) "_repl"))
           paste0(nm, ".csv")
         },
         content = function(file){

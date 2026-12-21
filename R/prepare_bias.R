@@ -7,7 +7,7 @@
 #' (\code{"direct"} or \code{"inverse"}) before being multiplied together
 #' into a single composite surface.
 #'
-#' @usage prepare_bias(bias_surface, effect_direction = c("direct", "inverse"),
+#' @usage prepare_bias(bias_surface, effect_direction = "direct",
 #'                     template_layer = NULL, include_composite = TRUE,
 #'                     include_processed_layers = FALSE, mask_na = FALSE,
 #'                     floor = NULL, verbose = TRUE)
@@ -15,7 +15,7 @@
 #' @param bias_surface A \code{SpatRaster} (single or multi-layer) or a list
 #'   of \code{SpatRaster} objects representing the raw bias layers.
 #' @param effect_direction Character vector. Direction of effect for each bias
-#'   layer. Each element must be \code{"direct"} (higher values increase
+#'   layer. Each element must be \code{"direct"} (default, higher values increase
 #'   sampling probability) or \code{"inverse"} (higher values decrease sampling
 #'   probability). Length 1 recycles to all layers. Must otherwise match the
 #'   number of bias layers.
@@ -46,6 +46,12 @@
 #'   \item Transformed by direction: \code{"direct"} layers are kept as-is;
 #'   \code{"inverse"} layers are replaced by \eqn{1 - x}.
 #' }
+#'
+#' A layer with the same value everywhere can't be standardized. If the value
+#' is in \code{[0, 1]} it is used as it is, and if not it is changed to 1. The
+#' direction is applied after that, so \code{"inverse"} gives \eqn{1 - x}. The
+#' function gives a warning with the value used, since a 0 takes the composite
+#' to 0.
 #'
 #' The composite surface is the product of all transformed layers. If only one
 #' layer is provided, it is returned as-is.
@@ -93,7 +99,7 @@
 #'
 #' @export
 prepare_bias <- function(bias_surface,
-                         effect_direction = c("direct", "inverse"),
+                         effect_direction = "direct",
                          template_layer = NULL,
                          include_composite = TRUE,
                          include_processed_layers = FALSE,
@@ -101,7 +107,6 @@ prepare_bias <- function(bias_surface,
                          floor = NULL,
                          verbose = TRUE){
 
-  gc()
   verbose_message(verbose, "Starting: prepare_bias()\n")
 
   # Basic Input checks --------------------------------------------------------
@@ -112,6 +117,11 @@ prepare_bias <- function(bias_surface,
 
   if(!is.logical(mask_na) || length(mask_na) != 1L){
     stop("'mask_na' must be TRUE or FALSE.")
+  }
+
+  if(!is.null(floor) && (!is.numeric(floor) || length(floor) != 1L ||
+                         is.na(floor) || floor < 0 || floor > 1)){
+    stop("'floor' must be a single number between 0 and 1, or NULL.")
   }
 
   # Normalize bias_surface → list of single-layer rasters
@@ -226,7 +236,7 @@ prepare_bias <- function(bias_surface,
   # 3. Process layers ------------------------------------------------------
 
   verbose_message(verbose,
-                  "Step: standarizing (min/max) and applying direction of effect to ",
+                  "Step: standardizing (min/max) and applying direction of effect to ",
                   length(bias_list), " bias layer/s...\n"
   )
 
@@ -258,17 +268,33 @@ prepare_bias <- function(bias_surface,
       aligned <- raw
     }
 
+    # Only drop the cells missing in the template when mask_na = TRUE. If not,
+    # the order of the layers would change which cells are kept.
     aligned <- terra::crop(aligned,
                            template_layer,
-                           mask = TRUE)
+                           mask = mask_na)
 
     mm <- terra::minmax(aligned)
     min_val <- mm[1]
     max_val <- mm[2]
 
     if(!is.finite(min_val) || !is.finite(max_val) || (max_val - min_val) == 0){
+      # A flat layer can't be rescaled. Its value is used as it is if it's
+      # already in [0, 1], and as 1 if not.
       scaled <- aligned
-      scaled[!is.na(scaled)] <- 1
+
+      if(is.finite(min_val) && is.finite(max_val)){
+        flat <- if(min_val >= 0 && min_val <= 1) min_val else 1
+        scaled[!is.na(scaled)] <- flat
+
+        flat_end <- if(this_dir == "inverse") 1 - flat else flat
+        warning("Layer '", nm, "' has the same value everywhere (", signif(min_val, 3),
+                "). Make sure this is what you want. With the '", this_dir,
+                "' effect it becomes ", signif(flat_end, 3),
+                if(flat_end == 0) ", so it takes the bias surface to 0",
+                if(flat_end == 1) ", so it doesn't change the bias surface",
+                ".", call. = FALSE)
+      }
     }else{
       scaled <- (aligned - min_val)/(max_val - min_val)
     }
@@ -357,7 +383,6 @@ prepare_bias <- function(bias_surface,
   # 5. Build result --------------------------------------------------------
 
   verbose_message(verbose, "Done: prepare_bias()\n")
-  gc()
 
   out_rast
 }

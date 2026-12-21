@@ -140,9 +140,10 @@ The `random_ellipses()` function helps to create a community of species with nic
 # Simulating the community
 rand_comm <- random_ellipses(object = ref_ellipse,
                              background = back_data[, vars],
-                             n = 20)  # number of species in the community
+                             n = 20,  # number of species in the community
+                             seed = 1)  # to get the same community every time
 
-# check the a few details from the generated community
+# check a few details from the generated community
 names(rand_comm)  # elements in the community object
 
 print(rand_comm)  # a summary of the elements in the community object
@@ -174,12 +175,14 @@ The example below shows how the density of the background can affect the distrib
 ```{r random_den}
 # Simulating the community with the full background
 rand_comm_full <- random_ellipses(object = ref_ellipse,
-                                  background = back_data[, vars], n = 25)
+                                  background = back_data[, vars], n = 25,
+                                  seed = 1)
 
 # Simulating the community with a thinned background
 rand_comm_thin <- random_ellipses(object = ref_ellipse,
                                   background = back_data[, vars], n = 25,
-                                  thin_background = TRUE, resolution = 20)
+                                  thin_background = TRUE, resolution = 20,
+                                  seed = 1)
 ```
 
 <br>
@@ -225,28 +228,28 @@ rand_comm1 <- random_ellipses(object = ref_ellipse,
                               background = back_data[, vars], n = 25,
                               thin_background = TRUE, resolution = 20,
                               smallest_proportion = 0.1,
-                              largest_proportion = 0.5)
+                              largest_proportion = 0.5, seed = 1)
 
 # Community with both arguments large
 rand_comm2 <- random_ellipses(object = ref_ellipse,
                               background = back_data[, vars], n = 25,
                               thin_background = TRUE, resolution = 20,
                               smallest_proportion = 0.7,
-                              largest_proportion = 1.5)
+                              largest_proportion = 1.5, seed = 1)
 
 # Community with smallest_proportion large and largest_proportion small
 rand_comm3 <- random_ellipses(object = ref_ellipse,
                               background = back_data[, vars], n = 25,
                               thin_background = TRUE, resolution = 20,
                               smallest_proportion = 0.5,
-                              largest_proportion = 0.7)
+                              largest_proportion = 0.7, seed = 1)
 
 # Community with smallest_proportion small and largest_proportion large
 rand_comm4 <- random_ellipses(object = ref_ellipse,
                               background = back_data[, vars], n = 25,
                               thin_background = TRUE, resolution = 20,
                               smallest_proportion = 0.1,
-                              largest_proportion = 1.5)
+                              largest_proportion = 1.5, seed = 1)
 ```
 
 <br>
@@ -302,7 +305,7 @@ The `nested_ellipses()` function helps to create a community of species with nic
 # Simulating the community
 nest_comm <- nested_ellipses(object = ref_ellipse, n = 20)
 
-# check the a few details from the generated community
+# check a few details from the generated community
 print(nest_comm)  # a summary of the elements in the community object
 ```
 
@@ -347,7 +350,7 @@ nest_comm_small <- nested_ellipses(object = ref_ellipse, n = 20,
 nest_comm_large <- nested_ellipses(object = ref_ellipse, n = 20,
                                    smallest_proportion = 0.6)
 
-# Lets check the volume stats for the communities for comparison
+# Let's check the volume stats for the communities for comparison
 ## Communities with small smallest_proportion
 mean(sapply(nest_comm_small$ellipse_community, function(x) x$volume))
 
@@ -395,7 +398,7 @@ nest_comm_small_bias <- nested_ellipses(object = ref_ellipse, n = 20,
 nest_comm_large_bias <- nested_ellipses(object = ref_ellipse, n = 20,
                                         smallest_proportion = 0.1, bias = 2)
 
-# Lets check the volume stats for the communities for comparison
+# Let's check the volume stats for the communities for comparison
 ## Community with bias towards the border
 mean(sapply(nest_comm_small_bias$ellipse_community, function(x) x$volume))
 
@@ -432,15 +435,15 @@ The plots clearly show the effect of the argument `bias` on the distribution of 
 
 ## Simulating niche conservatism in communities
 
-The function `conserved_ellipses` creates a ellipses based on a reference ellipse aiming for a set of results that are similar to the reference. To do that centroids for the new ellipses are sampled from a background with a bias towards the centroid of the reference ellipse. A general example of how to use this function is shown below.
+The function `conserved_ellipses` creates ellipses based on a reference ellipse aiming for a set of results that are similar to the reference. To do that centroids for the new ellipses are sampled from a background with a bias towards the centroid of the reference ellipse. A general example of how to use this function is shown below.
 
 ```{r conserved}
 # Simulating the community
 cons_comm <- conserved_ellipses(object = ref_ellipse,
                                 background = back_data[, vars],
-                                n = 20)
+                                n = 20, seed = 1)
 
-# check the a few details from the generated community
+# check a few details from the generated community
 print(cons_comm)  # a summary of the elements in the community object
 ```
 
@@ -449,7 +452,7 @@ print(cons_comm)  # a summary of the elements in the community object
 The plot below shows the generated community.
 
 ```{r conserved_plot}
-# Plotting the community withe the background
+# Plotting the community with the background
 par(mar = mars)  # adjust margins for better visualization
 
 plot_community(cons_comm, background = back_data[, vars],
@@ -474,12 +477,14 @@ The example below shows how the density of the background can affect the distrib
 ```{r cons_den}
 # Simulating the community with the full background
 cons_comm_full <- conserved_ellipses(object = ref_ellipse,
-                                     background = back_data[, vars], n = 20)
+                                     background = back_data[, vars], n = 20,
+                                     seed = 1)
 
 # Simulating the community with a thinned background
 cons_comm_thin <- conserved_ellipses(object = ref_ellipse,
                                      background = back_data[, vars], n = 20,
-                                     thin_background = TRUE, resolution = 10)
+                                     thin_background = TRUE, resolution = 10,
+                                     seed = 1)
 ```
 
 <br>
@@ -521,14 +526,14 @@ cons_comm1 <- conserved_ellipses(object = ref_ellipse,
                                  background = back_data[, vars], n = 20,
                                  thin_background = TRUE, resolution = 10,
                                  smallest_proportion = 0.1,
-                                 largest_proportion = 0.5)
+                                 largest_proportion = 0.5, seed = 1)
 
 # Community with smallest_proportion small and largest_proportion large
 cons_comm2 <- conserved_ellipses(object = ref_ellipse,
                                  background = back_data[, vars], n = 20,
                                  thin_background = TRUE, resolution = 10,
                                  smallest_proportion = 0.1,
-                                 largest_proportion = 1.5)
+                                 largest_proportion = 1.5, seed = 1)
 ```
 
 <br>
@@ -590,7 +595,7 @@ suit_cons_pred <- predict(cons_comm, newdata = back_data[, vars],
 # Check Mahalanobis predictions
 maha_cons_pred[1:5, 1:5]
 
-# Check suiatbility predictions
+# Check suitability predictions
 suit_cons_pred[1:5, 1:5]
 ```
 
@@ -654,7 +659,7 @@ The plots shown are simple, but show clear patterns. For reference, dark colors 
 
 ### Predict to SpatRaster
 
-Now, let's predict suing `SpatRaster` objects as `newdata`. The important implication of this is that it allows us to see geographic representations of our predictions. The geographic patterns of our predictions are relevant for questions about species geographic distributions. The code below shows how to produce this predictions. We will use the same community and the raster layers from which our background derives (originally form [WorldClim](https://www.worldclim.org/), included as data in the `nicheR` package).
+Now, let's predict using `SpatRaster` objects as `newdata`. The important implication of this is that it allows us to see geographic representations of our predictions. The geographic patterns of our predictions are relevant for questions about species geographic distributions. The code below shows how to produce this predictions. We will use the same community and the raster layers from which our background derives (originally form [WorldClim](https://www.worldclim.org/), included as data in the `nicheR` package).
 
 ```{r predictr}
 # Predicting Mahalanobis distances
@@ -668,7 +673,7 @@ suit_cons_predr <- predict(cons_comm, newdata = ma_bios,
 # Check Mahalanobis predictions
 maha_cons_predr
 
-# Check suiatbility predictions
+# Check suitability predictions
 suit_cons_predr
 ```
 

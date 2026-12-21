@@ -76,6 +76,10 @@ build_ellipsoid <- function(ranges,
 
   var_names <- colnames(ranges)
 
+  if(ncol(ranges) < 2L){
+    stop("ranges must have at least 2 variables.")
+  }
+
   if(nrow(ranges) != 2L){
     stop("ranges must have exactly 2 rows (min/max) and variables as columns.")
   }

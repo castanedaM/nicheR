@@ -4,7 +4,7 @@
 \alias{prepare_bias}
 \title{Prepare sampling bias surfaces}
 \usage{
-prepare_bias(bias_surface, effect_direction = c("direct", "inverse"),
+prepare_bias(bias_surface, effect_direction = "direct",
                     template_layer = NULL, include_composite = TRUE,
                     include_processed_layers = FALSE, mask_na = FALSE,
                     floor = NULL, verbose = TRUE)
@@ -14,7 +14,7 @@ prepare_bias(bias_surface, effect_direction = c("direct", "inverse"),
 of \code{SpatRaster} objects representing the raw bias layers.}
 
 \item{effect_direction}{Character vector. Direction of effect for each bias
-layer. Each element must be \code{"direct"} (higher values increase
+layer. Each element must be \code{"direct"} (default, higher values increase
 sampling probability) or \code{"inverse"} (higher values decrease sampling
 probability). Length 1 recycles to all layers. Must otherwise match the
 number of bias layers.}
@@ -70,6 +70,12 @@ Each bias layer is processed as follows:
   \item Transformed by direction: \code{"direct"} layers are kept as-is;
   \code{"inverse"} layers are replaced by \eqn{1 - x}.
 }
+
+A layer with the same value everywhere can't be standardized. If the value
+is in \code{[0, 1]} it is used as it is, and if not it is changed to 1. The
+direction is applied after that, so \code{"inverse"} gives \eqn{1 - x}. The
+function gives a warning with the value used, since a 0 takes the composite
+to 0.
 
 The composite surface is the product of all transformed layers. If only one
 layer is provided, it is returned as-is.

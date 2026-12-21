@@ -6,19 +6,19 @@
 \usage{
 conserved_ellipses(object, background, n = 10, smallest_proportion = 0.1,
                   largest_proportion = 1.0, thin_background = FALSE,
-                  resolution = 100, seed = 1)
+                  resolution = 100, seed = NULL)
 }
 \arguments{
-\item{object}{A nicheR_ellipsoid object used as the reference. This is will
-be considered the "largest" ellipse to be generated.}
+\item{object}{A nicheR_ellipsoid object with 2 variables, used as the
+reference. This will be considered the "largest" ellipse to be generated.}
 
 \item{background}{Matrix or Dataframe. The 2D point cloud (coordinates)
 used to select centroids for the ellipses.}
 
 \item{n}{Integer. Number of ellipses to generate. Default = 10.}
 
-\item{smallest_proportion}{Numeric scalar in \code{(0, 1)}. The scale of the
-smallest ellipse relative to the original. Default is \code{0.1}.}
+\item{smallest_proportion}{Numeric scalar in \code{(0, 1)}. Minimum scaling
+factor for the variance. Default is \code{0.1}.}
 
 \item{largest_proportion}{Numeric. Maximum scaling factor for the variance
 relative to the reference. Default = 1.0. This controls how much larger
@@ -32,8 +32,9 @@ Default = FALSE.}
 \item{resolution}{Integer. Number of cells per side in the grid to deal with
 point density variation across background. Default = 100.}
 
-\item{seed}{Integer. Random seed for reproducibility. Default = 1.
-Set to NULL for no seeding.}
+\item{seed}{Integer or \code{NULL}. Random seed. With \code{NULL} (default),
+every run gives different results. Set a number to get the same results
+again.}
 }
 \value{
 An object of class \code{nicheR_community} containing the generated

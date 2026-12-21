@@ -157,8 +157,8 @@ when you are simulating a niche rather than modeling a real study area.
 Virtual mode skips steps 2 and 3 and takes you straight to Generate, since
 there is nothing to project onto and nothing to bias.
 
-**Example data.** Use the WorldClim bioclimatic layers for Central America
-bundled with nicheR, which also includes bias layers for step 3. This is the
+**Example data.** Use the WorldClim layers for Central America bundled with
+nicheR (8 of the 19 bioclimatic variables), which also includes bias layers for step 3. This is the
 fastest way to see the whole workflow.
 
 ```{r}
@@ -216,7 +216,9 @@ combined with a confidence level. Defaults are derived from your background
 data, but you can replace them with published values for your species. This is
 `ranges_from_stats()`, and it is the option to use when you know a species'
 tolerances but have no data for it, which is the usual situation for
-rare species.
+rare species. The ranges are a statistical estimate, so when you initialize the
+ellipsoid the app tells you how its standard deviation compares to the one you
+typed.
 
 > The choice between these methods, and what the confidence level does to the
 > resulting ellipsoid, is discussed in the
@@ -399,7 +401,7 @@ Click **Continue** to move to Prediction.
 Prediction projects a saved ellipsoid onto your background data to produce
 suitability surfaces.
 
-<!-- SCREENSHOT (retake): Predict controls, with the truncation box open -->
+<!-- SCREENSHOT (retake): Predict controls -->
 <img src='figures/shiny_app_figures/shiny_12.png' 
 align='center' 
 height='100%' 
@@ -431,11 +433,12 @@ hard niche boundary; an untruncated one does not.
 > The [Predictions](https://castanedam.github.io/nicheR/articles/predict.html) vignette works through the four outputs, the
 > truncation logic, and how raster and data frame inputs differ.
 
-**Advanced prediction settings** holds a truncation level that overrides the
-ellipsoid's own confidence level, letting you truncate the prediction inward
-without rebuilding. The box starts at the confidence level of the ellipsoid you
-selected, and leaving it unchanged or blank means no adjustment. With **All
-versions** selected it starts empty, since each ellipsoid has its own level.
+Truncated layers use the confidence level of the ellipsoid. To truncate at a
+different level, change the **Ellipsoid confidence level** on the Build tab, so
+the boundary and the prediction always match. To compare levels, save one
+version of the ellipsoid for each. In a script, the argument
+`adjust_truncation_level` of `predict()` does this without changing the
+ellipsoid.
 
 Predictions are stored per ellipsoid, so predicting one version never discards
 another's results. Re-predicting a version clears any biased surfaces and
@@ -522,7 +525,13 @@ and which prediction layer, and the sampling. *Centroid* weights cells near the
 niche center, *edge* weights cells near the boundary, and *uniform* weights
 every cell the same. These are the same options as in step 4, and the method,
 suitability or Mahalanobis, is detected from the layer name and shown under the
-layer selector. **All prediction layers** applies the bias to every layer
+layer selector. Mahalanobis distance is converted to suitability first, so both
+layers of the same ellipsoid give the same weights. **Change zeros to NA**
+sets what happens with the cells where suitability is exactly 0. *True* changes
+them to `NA`, in any layer. *False* keeps them. In a truncated layer they are
+outside the niche, so they get a weight of 0. In a layer that is not truncated
+they are only very far from the centroid, so they are treated like any other
+cell. **All prediction layers** applies the bias to every layer
 `predict()` produced for that ellipsoid. Combinations that already exist are skipped, so you can keep
 adding without losing what is applied. Note that once bias has been applied the
 result is no longer a probability, which is why step 4 samples biased layers
@@ -602,17 +611,23 @@ simulate species that are common at their optimum versus those detected mostly
 at their margins. The strategies are checkboxes, so you can select more than one
 and get a set for each, all with the same number of points and the same seed.
 The app reports which weighting method it will use, `suitability` or
-`mahalanobis`, inferred from the layer names.
+`mahalanobis`, inferred from the layer names. Both give the same weights, so
+there is no need to sample both layers of the same ellipsoid.
 
 Biased layers are sampled with `sample_biased_data()`, which takes no sampling
 strategy and no method. The weights are already in the surface, so a strategy
 argument would double-count them. This is why no strategy is offered on the
 biased side. When you select a biased layer the app reports its method as bias
-weighted, and that is how those sets are labeled afterwards.
+weighted, and that is what the `sampling` column says when you download them.
 
 **Strict filtering** removes NA and zero-valued cells before sampling.
 Recommended for truncated layers, where zero means "outside the niche" rather
 than "very low suitability". It applies to unbiased and biased layers alike.
+
+**With replacement** decides if a cell can be drawn more than once. With
+*False*, each cell has one point at most. With *True*, the most suitable cells
+can have several, like many records from the same place. It applies to unbiased
+and biased layers.
 
 **Advanced settings** holds an optional sampling mask, restricting generation to
 a specific area.
@@ -663,7 +678,8 @@ in the 2D and combined views each set gets its own panel.
 
 Each set is labeled with its layer, plus whichever settings differ between the
 sets you have, so a series that differs only by seed reads as the layer and the
-seed. Sets drawn from a biased layer are labeled bias weighted. Virtual sets
+seed. Sets drawn with replacement always show *with repl.* in the label. Sets
+drawn from a biased layer are in orange, and the layer name ends in `_biased`. Virtual sets
 always show the sampling and whether they were truncated, since they have no
 layer name to carry that.
 
@@ -671,7 +687,7 @@ Data points are stored per ellipsoid, and the library shows how many each has
 produced. You can download one set, every set for the working ellipsoid, or
 everything. Every download is a CSV whose first columns identify the set:
 `ell_id`, `ell_name`, `layer`, `n`, `seed`, and `sampling`, followed by
-`strict` for sets drawn from a surface or `truncate` for virtual sets.
+`strict` and `replace` for sets drawn from a surface or `truncate` for virtual sets.
 
 <!-- SCREENSHOT (retake): Point sets panel with the new set labels -->
 <img src='figures/shiny_app_figures/shiny_19.png' 

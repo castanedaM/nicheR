@@ -25,7 +25,7 @@ with all pairwise ellipsoid boundaries.}
 Invisibly returns \code{NULL}.
 }
 \description{
-Plots all pairwise two-dimensional slices of a \code{nicheR_ellipsoid}
+Plots all pairwise two-dimensional projections of a \code{nicheR_ellipsoid}
 in a multi-panel layout using \code{plot_ellipsoid()}. When \code{background}
 or \code{prediction} is supplied, axis limits are computed once from the
 global range of all variables and shared across every panel, so projections

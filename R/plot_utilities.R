@@ -14,7 +14,7 @@
 #'  lty = 1, lwd = 1, col_ell = "#000000",col_bg = "#8A8A8A",
 #'  pch = 1, alpha_bg = 1, alpha_ell = 1,
 #'  cex_ell = 1, cex_bg = 1,
-#'  fixed_lims = NULL,...)
+#'  fixed_lims = NULL, xlim = NULL, ylim = NULL, ...)
 #'
 #' @param object A \code{nicheR_ellipsoid} object containing at least
 #' \code{centroid}, \code{cov_matrix}, \code{chi2_cutoff}, and
@@ -63,6 +63,9 @@
 #' \code{\link{plot_ellipsoid_pairs}} to enforce consistent axis scales across
 #'  panels, but can also be set manually by the user. Default is \code{NULL}
 #' (limits computed from data).
+#' @param xlim,ylim Numeric vectors of length 2. Axis limits. If provided, they
+#'  are used instead of \code{fixed_lims} and the limits computed from data.
+#'  Default is \code{NULL}.
 #' @param ... Additional graphical parameters passed to
 #' \code{\link[graphics]{plot}}.
 #'
@@ -150,6 +153,8 @@ plot_ellipsoid <- function(object,
                            cex_ell = 1,
                            cex_bg = 1,
                            fixed_lims = NULL,
+                           xlim = NULL,
+                           ylim = NULL,
                            ...) {
 
   if (missing(object) || !inherits(object, "nicheR_ellipsoid")) {
@@ -188,6 +193,8 @@ plot_ellipsoid <- function(object,
 
     pts_xy <- background[pts_indx, c(object$var_names[dim]), drop = FALSE]
     lims  <- if (!is.null(fixed_lims)) fixed_lims else safe_lims(pts_xy, ell_points)
+    if (!is.null(xlim)) lims$xlim <- xlim
+    if (!is.null(ylim)) lims$ylim <- ylim
 
     plot(pts_xy,
          col = adjustcolor(col_bg, alpha.f = alpha_bg),
@@ -214,6 +221,8 @@ plot_ellipsoid <- function(object,
 
       pts_xy <- prediction[pts_indx, c(object$var_names[dim]), drop = FALSE]
       lims  <- if (!is.null(fixed_lims)) fixed_lims else safe_lims(pts_xy, ell_points)
+      if (!is.null(xlim)) lims$xlim <- xlim
+      if (!is.null(ylim)) lims$ylim <- ylim
 
       plot(pts_xy,
            col = adjustcolor(col_bg, alpha.f = alpha_bg),
@@ -271,8 +280,8 @@ plot_ellipsoid <- function(object,
       # Limits: fixed_lims takes priority, otherwise span full prediction extent
       lims <- if (!is.null(fixed_lims)) fixed_lims else
         safe_lims(prediction[ , c(object$var_names[dim]), drop = FALSE], ell_points)
-
-
+      if (!is.null(xlim)) lims$xlim <- xlim
+      if (!is.null(ylim)) lims$ylim <- ylim
 
       plot(prediction[ , c(object$var_names[dim]), drop = FALSE],
            type = "n",
@@ -289,7 +298,7 @@ plot_ellipsoid <- function(object,
 
       if (nrow(pred_inside) > 0L) {
         points(pred_inside[pts_indx_in, , drop = FALSE],
-               col = pal[col_indx],
+               col = adjustcolor(pal[col_indx], alpha.f = alpha_bg),
                pch = pch,
                cex = cex_bg)
       }
@@ -302,10 +311,16 @@ plot_ellipsoid <- function(object,
     }
   }else{
     # Ellipsoid boundary only, no background
+    lims <- if (!is.null(fixed_lims)) fixed_lims else safe_lims(ell_points, ell_points)
+    if (!is.null(xlim)) lims$xlim <- xlim
+    if (!is.null(ylim)) lims$ylim <- ylim
+
     plot(ell_points, type = "l",
          lty = lty, lwd = lwd,
          col = adjustcolor(col_ell, alpha.f = alpha_ell),
-         cex = cex_ell, ...)
+         cex = cex_ell,
+         xlim = lims$xlim,
+         ylim = lims$ylim, ...)
   }
 
 }
@@ -331,8 +346,8 @@ plot_ellipsoid <- function(object,
 #' @param y Character. Name of the column to use as the y-axis variable.
 #' @param pts_col Character. Color for all points when \code{col_layer} is
 #' \code{NULL}. Default is \code{"#000000"} (black).
-#' @param pts_alpha Numeric in \code{[0, 1]}. Transparency of points when
-#' \code{col_layer} is \code{NULL}. Default is \code{1} (fully opaque).
+#' @param pts_alpha Numeric in \code{[0, 1]}. Transparency of points. Default is
+#' \code{1} (fully opaque).
 #' @param col_layer Character or \code{NULL}. Name of a column in \code{data}
 #'  to use for coloring points by a continuous variable. If \code{NULL}
 #' (default), all points are drawn with \code{pts_col}.
@@ -349,9 +364,9 @@ plot_ellipsoid <- function(object,
 #'
 #' @details
 #' When \code{col_layer} is provided, points are colored by the values of that
-#' column mapped onto the palette. \code{NA}s in \code{col_layer} are removed
-#' before plotting; zeros are retained as valid values (e.g., truncated
-#' suitability predictions outside the ellipsoid boundary).
+#' column mapped onto the palette. Points where \code{col_layer} is \code{NA}
+#' or zero are not plotted. In a truncated prediction these are the points
+#' outside the ellipsoid.
 #'
 #' @return Called for its side effect of adding points to the current plot.
 #'  Returns \code{NULL} invisibly.
@@ -434,7 +449,7 @@ add_data <- function(data, x, y,
     col_indx <- map_to_pal(col_vals[is_inside][pts_indx_in], length(pal))
 
     points(pred_inside[pts_indx_in, , drop = FALSE],
-           col = pal[col_indx],
+           col = adjustcolor(pal[col_indx], alpha.f = pts_alpha),
            pch = pch,
            cex = cex, ...)
   }
@@ -446,8 +461,7 @@ add_data <- function(data, x, y,
 #' @description
 #' Draws the 2D boundary of a \code{nicheR_ellipsoid} object onto an existing
 #' environmental space plot created with \code{plot_ellipsoid()}. The boundary
-#' is computed as a cross-section of the ellipsoid at the chosen pair of
-#' dimensions.
+#' is the projection of the ellipsoid onto the chosen pair of dimensions.
 #'
 #' @usage add_ellipsoid(object,
 #'  dim = c(1, 2), lty = 1, lwd = 1,
@@ -527,7 +541,7 @@ add_ellipsoid <- function(object,
 
 #' Generate 2D ellipsoid boundary points for plotting
 #'
-#' Computes ordered boundary points for a two-dimensional slice of a
+#' Computes ordered boundary points for a two-dimensional projection of a
 #' \code{nicheR_ellipsoid}, suitable for plotting with \code{lines()} or
 #' \code{plot(type = "l")}. The boundary is derived from the selected
 #' covariance submatrix and the stored chi-square cutoff.
@@ -538,7 +552,7 @@ add_ellipsoid <- function(object,
 #' @param n_segments Integer. Number of boundary points to generate
 #' (must be >= 4).
 #' @param dim Integer vector of length 2 indicating which dimensions
-#' (indices of the original variables) to use for the 2D slice.
+#' (indices of the original variables) to use for the 2D projection.
 #'
 #' @return A \code{data.frame} with \code{n_segments} ordered boundary points
 #'  in the selected dimensions.
@@ -588,7 +602,7 @@ ellipsoid_boundary_2d <- function(object,
 
 #' Plot all pairwise 2D ellipsoid projections
 #'
-#' Plots all pairwise two-dimensional slices of a \code{nicheR_ellipsoid}
+#' Plots all pairwise two-dimensional projections of a \code{nicheR_ellipsoid}
 #' in a multi-panel layout using \code{plot_ellipsoid()}. When \code{background}
 #' or \code{prediction} is supplied, axis limits are computed once from the
 #' global range of all variables and shared across every panel, so projections
@@ -676,6 +690,7 @@ plot_ellipsoid_pairs <- function(object,
   data_ref <- if (!is.null(background)) background else prediction
 
   if (!is.null(data_ref)) {
+    data_ref <- as.data.frame(data_ref)
     var_ranges <- lapply(object$var_names, function(v) {
       # Collect ellipsoid boundary points across all pairs that include this variable
       ell_vals <- unlist(lapply(seq_len(n_pairs), function(i) {

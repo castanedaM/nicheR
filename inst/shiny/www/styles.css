@@ -148,7 +148,7 @@
   margin-top: 15px;
 }
 
-/* Library rows: keep every column vertically centred against the others */
+/* Library rows: keep every column vertically centered against the others */
 .ell-row {
   display: flex;
   align-items: center;

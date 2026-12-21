@@ -6,8 +6,8 @@
 \usage{
 sample_data(n, prediction, prediction_layer = NULL,
                    sampling = "centroid", method = "suitability",
-                   sampling_mask = NULL, seed = 1, strict = NULL,
-                   verbose = TRUE)
+                   sampling_mask = NULL, seed = NULL, strict = NULL,
+                   replace = FALSE, verbose = TRUE)
 }
 \arguments{
 \item{n}{Integer. Number of data points to sample.}
@@ -29,23 +29,30 @@ niche points are preferentially drawn from.}
 Mahalanobis values must be non-negative.}
 
 \item{sampling_mask}{A \code{SpatRaster} or \code{SpatVector} used to
-restrict sampling to a geographic area. Only supported when
+restrict sampling to a geographic area. With a \code{SpatRaster}, cells
+that are \code{NA}, 0, or \code{FALSE} are left out. Only supported when
 \code{prediction} is a \code{SpatRaster}.}
 
-\item{seed}{Integer. Random seed for reproducibility. Default is \code{1}.}
+\item{seed}{Integer or \code{NULL}. Random seed. With \code{NULL} (default),
+every run gives different results. Set a number to get the same results
+again.}
 
 \item{strict}{Logical or \code{NULL}. If \code{TRUE}, removes \code{NA} and
-zero-valued cells before sampling (recommended with truncated prediction
-layers). If \code{NULL} (default), auto-detected from the layer name and
+zero-suitability cells before sampling (recommended with truncated
+prediction layers). A Mahalanobis distance of zero is the centroid, so it
+is kept. If \code{NULL} (default), auto-detected from the layer name and
 the proportion of zeros and \code{NA}s in the prediction values.}
+
+\item{replace}{Logical. If \code{FALSE} (default), a cell or row can be
+drawn only once. If \code{TRUE}, it can be drawn more than once, and
+\code{n} can be larger than the number of cells or rows.}
 
 \item{verbose}{Logical. If \code{TRUE} (default), prints progress messages.}
 }
 \value{
-A data frame of sampled data points with the same columns as the
-input \code{prediction} (minus the internal \code{pred} column). If
-\code{prediction} is a \code{SpatRaster}, the output includes \code{x}
-and \code{y} coordinate columns.
+A data frame with one row per data point. If \code{prediction} is a table,
+it has the same columns as the table. If it is a \code{SpatRaster}, it has
+the coordinates \code{x} and \code{y}, and the value of the layer used.
 }
 \description{
 Samples \code{n} virtual data points from a suitability or
@@ -55,21 +62,20 @@ and data frame inputs.
 }
 \details{
 The \code{sampling} and \code{method} arguments interact to define the
-probability weights used when drawing points:
+weights used when drawing points:
 \itemize{
-  \item \code{sampling = "centroid"}, \code{method = "suitability"}:
-  weights proportional to suitability, higher near the niche center.
-  \item \code{sampling = "edge"}, \code{method = "suitability"}:
-  weights proportional to \eqn{1 - \text{suitability}}, higher near the
-  niche boundary.
-  \item \code{sampling = "centroid"}, \code{method = "mahalanobis"}:
-  weights inversely proportional to Mahalanobis distance, higher near
-  the centroid.
-  \item \code{sampling = "edge"}, \code{method = "mahalanobis"}:
-  weights proportional to Mahalanobis distance, higher near the boundary.
+  \item \code{sampling = "centroid"}: weights proportional to suitability,
+  higher near the niche center.
+  \item \code{sampling = "edge"}: weights proportional to
+  \eqn{1 - \text{suitability}}, higher near the niche boundary.
   \item \code{sampling = "uniform"}: equal weights for every available
-  cell or row, regardless of method.
+  cell or row.
 }
+
+With \code{method = "mahalanobis"}, the distance \eqn{D^2} is first
+converted to suitability with \eqn{\exp(-D^2 / 2)}, the same equation used
+by \code{\link{predict}} (Nunez-Penichet et al. 2021). Both methods give
+the same weights, so \code{method} only says which kind of layer is used.
 
 Weights apply to cells (or rows of a data frame), so \code{"uniform"}
 gives every available cell the same chance of being drawn. In environmental
@@ -82,6 +88,11 @@ example \code{method = "mahalanobis"} on a layer called
 \code{"suitability_trunc"}, since the wrong pairing samples the wrong part
 of the niche. It warns when \code{method = "mahalanobis"} is used on a
 layer whose name gives no hint and whose values all fall in \code{[0, 1]}.
+
+With \code{sampling = "edge"}, use a truncated layer to keep the points inside
+the niche. The edge weights are highest past the boundary, so with a layer
+that is not truncated most points can fall outside. The function gives a
+warning when the layer name does not contain \code{"trunc"}.
 
 When \code{strict = NULL}, the function auto-detects truncation by checking
 whether the layer name contains \code{"trunc"} or whether the proportion of
@@ -114,4 +125,10 @@ pts_uniform <- sample_data(n = 100,
                            prediction_layer = "suitability_trunc",
                            sampling = "uniform")
 
+}
+\references{
+Nunez-Penichet C, Cobos ME, Soberon J (2021). Non-overlapping climatic
+niches and biogeographic barriers explain disjunct distributions of
+continental \emph{Urania} moths. Frontiers of Biogeography, 13(2).
+\doi{10.21425/F5FBG52142}
 }

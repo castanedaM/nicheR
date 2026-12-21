@@ -90,7 +90,7 @@ with no geographic coordinates. You will name your variables and define their
 ranges directly, without uploading any spatial data."),
 
   build_example_data = HTML("Use the example dataset bundled with nicheR:
-WorldClim bioclimatic variables for Central America, including a bias layer
+8 of the 19 WorldClim bioclimatic variables for Central America, including a bias layer
 for later steps. Click Continue to select which variables to use."),
 
   build_switch_input_type = paste0(
@@ -271,19 +271,11 @@ ellipsoid ids may need checking."),
     but a layer has to be predicted to be downloaded."
   ),
 
-  predict_trunc_default = paste0(
-    "Defaults to the ellipsoid's own confidence level. ",
-    "Leave it blank or unchanged for no adjustment."
-  ),
-
   predict_download = paste0(
     "Choose the layers to download and the format. ",
     "Only layers from the last prediction are listed. ",
     "To download a layer that isn't here, predict again with it selected."
   ),
-
-  predict_adjust_trunc_tooltip = "Adjust the level of truncation within the
-current ellipsoid. This truncates the prediction inward.",
 
   predict_library = HTML("Ellipsoids saved on the Build tab appear here.
 Select one to view its settings read-only, or delete it along with any
@@ -378,7 +370,7 @@ Intersection keeps only pixels valid in every layer.",
   bias_direction_tooltip = "Direct: higher values increase sampling probability.
 Inverse: higher values decrease sampling probability.",
 
-  bias_layer_tooltip = "Layer must be a suitability surface with values in [0, 1].",
+  bias_layer_tooltip = "Choose a suitability or Mahalanobis distance layer.",
 
   bias_ellipsoid_select_tooltip = "Choose which ellipsoid's prediction to
 apply bias to, or All versions to apply to every one.",
@@ -387,6 +379,12 @@ apply bias to, or All versions to apply to every one.",
     "Centroid weights cells near the niche centroid, edge weights cells near ",
     "the niche edge, and uniform weights every cell equally. The weight is ",
     "multiplied by the bias surface."
+  ),
+
+  bias_na_out_tooltip = paste0(
+    "For cells where suitability is exactly 0. True changes them to NA. ",
+    "False gives them a weight of 0 in a truncated layer, and treats them ",
+    "like any other cell if the layer is not truncated."
   ),
 
   bias_download = paste0(
@@ -431,9 +429,13 @@ predictions, its biased predictions, and any data points generated from them.",
   generate_surface_tooltip = "Select one or more prediction layers to sample
 from. Orange layers have bias applied.",
 
-  generate_strict_tooltip = "When True, removes NA and zero-valued cells
+  generate_strict_tooltip = "When True, removes NA and zero-suitability cells
 before sampling. Recommended for truncated layers. Applies to unbiased
 surfaces only.",
+
+  generate_replace_tooltip = "When False, a cell can be drawn only once. When
+True, it can be drawn more than once, like several records from the same place.
+Applies to unbiased and biased surfaces.",
 
   generate_advanced_tooltip = "Optional sampling mask that restricts where
 points can be drawn.",

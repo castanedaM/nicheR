@@ -1,4 +1,6 @@
 url: https://castanedam.github.io/nicheR/
+home:
+  title: "nicheR: An R package for constructing and visualizing ellipsoid-based virtual niches"
 template:
   light-switch: true
   params:

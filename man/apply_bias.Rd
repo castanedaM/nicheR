@@ -6,7 +6,7 @@
 \usage{
 apply_bias(prepared_bias, prediction, prediction_layer = NULL,
                   sampling = "centroid", method = "suitability",
-                  verbose = TRUE)
+                  NA_out = FALSE, verbose = TRUE)
 }
 \arguments{
 \item{prepared_bias}{A single-layer \code{SpatRaster} composite bias
@@ -30,6 +30,10 @@ niche the weight is highest.}
 \code{prediction_layer}: suitability values must be in \code{[0, 1]},
 Mahalanobis distances must be non-negative.}
 
+\item{NA_out}{Logical. What to return outside the ellipsoid. If \code{FALSE}
+(default), cells outside a truncated niche are 0. If \code{TRUE}, all
+cells where suitability is zero are \code{NA}.}
+
 \item{verbose}{Logical. If \code{TRUE} (default), prints progress messages.}
 }
 \value{
@@ -41,8 +45,8 @@ A named list of class \code{"nicheR_biased_surface"} containing:
   same name.
   \item \code{combination_formula}: a character string describing the
   operation applied: \code{"suitability * bias"},
-  \code{"(1 - suitability) * bias"}, \code{"(1 / Mahalanobis) * bias"},
-  \code{"Mahalanobis * bias"}, or \code{"bias"} for
+  \code{"(1 - suitability) * bias"}, \code{"exp(-Mahalanobis / 2) * bias"},
+  \code{"(1 - exp(-Mahalanobis / 2)) * bias"}, or \code{"bias"} for
   \code{sampling = "uniform"}.
 }
 }
@@ -61,25 +65,30 @@ The \code{sampling} and \code{method} arguments define the weight that is
 multiplied by the bias surface, the same way they define the sampling
 weights in \code{\link{sample_data}}:
 \itemize{
-  \item \code{sampling = "centroid"}, \code{method = "suitability"}:
-  the suitability itself, higher near the niche center.
-  \item \code{sampling = "edge"}, \code{method = "suitability"}:
-  \eqn{1 - \text{suitability}}, higher near the niche boundary.
-  \item \code{sampling = "centroid"}, \code{method = "mahalanobis"}:
-  \eqn{1 / D^2}, with \eqn{D^2} the Mahalanobis distance, higher near the
-  centroid.
-  \item \code{sampling = "edge"}, \code{method = "mahalanobis"}:
-  \eqn{D^2}, higher near the boundary.
+  \item \code{sampling = "centroid"}: the suitability itself, higher near
+  the niche center.
+  \item \code{sampling = "edge"}: \eqn{1 - \text{suitability}}, higher
+  near the niche boundary.
   \item \code{sampling = "uniform"}: a weight of 1 in every cell that has a
   prediction, so the output is the bias surface limited to those cells.
 }
 
-Cells where the prediction is zero or \code{NA} are set to \code{NA} in
-the output, so they cannot be sampled. This is what \code{strict = TRUE}
-does in \code{\link{sample_data}}, and here it is always applied. In a
-truncated layer these are the cells outside the niche, where
-\code{"edge"} and \code{"uniform"} would otherwise place their highest
-weights.
+With \code{method = "mahalanobis"}, the distance \eqn{D^2} is first
+converted to suitability with \eqn{\exp(-D^2 / 2)}, the same equation used
+by \code{\link{predict}} (Nunez-Penichet et al. 2021). Both methods give
+the same weights, so \code{method} only says which kind of layer is used.
+
+In a truncated suitability layer the zeros are the cells outside the niche,
+and their weight is 0 for the three \code{sampling} options. The function
+knows that a layer is truncated when its name contains \code{"trunc"}. In any
+other layer a zero is a real value (conditions very far from the centroid),
+and it is treated like the rest. With \code{NA_out = TRUE}, the zeros are
+\code{NA} in both cases.
+
+A cell with a weight of 0 is never drawn by \code{\link{sample_biased_data}},
+the same as a cell with \code{NA}. Cells where the prediction or the bias is
+\code{NA} are always \code{NA} in the output. This includes the cells outside
+the niche in a truncated Mahalanobis distance layer.
 
 The function stops when \code{method} disagrees with the layer name, for
 example \code{method = "mahalanobis"} on a layer called
@@ -87,6 +96,10 @@ example \code{method = "mahalanobis"} on a layer called
 directions, so the wrong pairing weights the wrong part of the niche. It
 warns when \code{method = "mahalanobis"} is used on an unnamed layer whose
 values all fall in \code{[0, 1]}.
+
+With \code{sampling = "edge"}, use a truncated layer to keep the weights inside
+the niche. The function gives a warning when the layer name does not contain
+\code{"trunc"}.
 
 The function performs the following steps:
 \enumerate{
@@ -96,9 +109,10 @@ The function performs the following steps:
   \item Aligns the bias surface to the prediction grid if geometries
   differ, using \code{terra::resample()} with nearest-neighbor
   interpolation.
-  \item Removes the cells where the prediction is zero.
   \item Turns the prediction into a weight according to \code{sampling}
   and \code{method}.
+  \item Gives a weight of 0 to the cells outside a truncated niche, or
+  \code{NA} with \code{NA_out = TRUE}.
   \item Multiplies the weight by the bias surface.
   \item Crops and masks the output to the prediction domain.
 }
@@ -130,6 +144,12 @@ biased_edge <- apply_bias(prepared_bias = bias,
 
 biased_edge$combination_formula
 
+}
+\references{
+Nunez-Penichet C, Cobos ME, Soberon J (2021). Non-overlapping climatic
+niches and biogeographic barriers explain disjunct distributions of
+continental \emph{Urania} moths. Frontiers of Biogeography, 13(2).
+\doi{10.21425/F5FBG52142}
 }
 \seealso{
 \code{\link{prepare_bias}} to build the composite bias surface,
