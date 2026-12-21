@@ -342,7 +342,8 @@ increase sampling probability, inverse means they decrease it."),
   bias_apply = HTML("Multiply a prediction by the composite bias surface.
 Each prediction layer and sampling option gives one biased layer, so you can
 add several without losing the ones you have. Applying the same one again with
-a different Change zeros to NA choice replaces it."),
+a different Change zeros to NA choice replaces it, and removes the point sets
+that came from it."),
 
   bias_edit_upload = "This removes the current bias layers, the prepared
 surface, any applied bias, and any point sets generated from biased

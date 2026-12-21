@@ -11,19 +11,23 @@
 
 # Removes every point set that was drawn from a biased layer. Called
 # wherever the biased predictions are cleared, since those sets would
-# otherwise point at surfaces that no longer exist. Returns how many sets
-# were removed.
-drop_biased_point_sets <- function(){
+# otherwise point at surfaces that no longer exist. With ell_id and layer,
+# only the sets from that biased layer are removed, for when a single layer
+# is replaced. Returns how many sets were removed.
+drop_biased_point_sets <- function(ell_id = NULL, layer = NULL){
 
   occ <- session_data$ellipsoid_point_sets_list
   if(length(occ) == 0) return(0L)
 
   n_removed <- 0L
 
-  for(id in names(occ)){
+  ids <- if(is.null(ell_id)) names(occ) else intersect(ell_id, names(occ))
+
+  for(id in ids){
 
     is_biased <- vapply(occ[[id]], function(df){
-      isTRUE(attr(df, "biased", exact = TRUE))
+      isTRUE(attr(df, "biased", exact = TRUE)) &&
+        (is.null(layer) || identical(occ_meta(df, "layer"), layer))
     }, logical(1))
 
     n_removed <- n_removed + sum(is_biased)
@@ -780,6 +784,7 @@ observeEvent(input$bias_apply_btn, {
   n_success <- 0L
   n_updated <- 0L
   n_skipped <- 0L
+  n_removed <- 0L
 
   for(id in selected_ids){
 
@@ -840,7 +845,12 @@ observeEvent(input$bias_apply_btn, {
       if(out_name %in% names(res[[id]])){
         current_biased <- res
         settings$NA_out[[out_key]] <- NA_out
-        if(exists) n_updated <- n_updated + 1L else n_success <- n_success + 1L
+        if(exists){
+          n_updated <- n_updated + 1L
+          n_removed <- n_removed + drop_biased_point_sets(id, out_name)
+        } else {
+          n_success <- n_success + 1L
+        }
       }
     }
   }
@@ -866,6 +876,10 @@ observeEvent(input$bias_apply_btn, {
                collapse = " ")
   if(n_skipped > 0L){
     msg <- paste0(msg, " ", n_skipped, " already existed and were skipped.")
+  }
+  if(n_removed > 0L){
+    msg <- paste0(msg, " ", n_removed, " point set(s) from the replaced ",
+                  "layer(s) were removed.")
   }
 
   showNotification(msg, type = "message", duration = 4)
