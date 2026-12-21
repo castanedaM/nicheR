@@ -266,6 +266,7 @@ ellipsoid ids may need checking."),
   predict_run = paste0(
     "Choose an ellipsoid, or All versions, and the layers you want, then click Predict. ",
     "Each run replaces the previous prediction for that ellipsoid, it doesn't add to it. ",
+    "It also removes the biased layers and point sets that came from it. ",
     "To keep several layers, select all of them and predict once. ",
     "You can still download just the ones you need afterward from the ellipsoid library,
     but a layer has to be predicted to be downloaded."
@@ -279,7 +280,8 @@ ellipsoid ids may need checking."),
 
   predict_library = HTML("Ellipsoids saved on the Build tab appear here.
 Select one to view its settings read-only, or delete it along with any
-predictions made from it. To edit an ellipsoid, go back to the Build tab."),
+predictions made from it. Each ellipsoid keeps only its last prediction. To
+edit an ellipsoid, go back to the Build tab."),
 
   predict_library_empty = "No saved ellipsoids yet. Save one on the Build tab
 to predict with it.",
@@ -338,8 +340,9 @@ combine them into a single composite surface. Direct means higher values
 increase sampling probability, inverse means they decrease it."),
 
   bias_apply = HTML("Multiply a prediction by the composite bias surface.
-Combinations that already exist are skipped, so you can add layers without
-losing what is already applied."),
+Each prediction layer and sampling option gives one biased layer, so you can
+add several without losing the ones you have. Applying the same one again with
+a different Change zeros to NA choice replaces it."),
 
   bias_edit_upload = "This removes the current bias layers, the prepared
 surface, any applied bias, and any point sets generated from biased
@@ -353,8 +356,9 @@ kept.",
 and the prepared surface are kept.",
 
   bias_library = HTML("Ellipsoids saved on the Build tab appear here, with
-whether each has been predicted and biased. To edit an ellipsoid, go back to
-the Build tab."),
+whether each has been predicted and biased. Each ellipsoid keeps one biased
+layer per prediction layer and sampling option. To edit an ellipsoid, go back
+to the Build tab."),
 
   bias_library_empty = "No saved ellipsoids yet.",
 
