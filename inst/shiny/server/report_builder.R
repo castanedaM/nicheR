@@ -797,25 +797,6 @@ report_build_section <- function(){
 
 # PREDICT, INSPECTION -----------------------------------------------------
 
-#' Output layers present in a stored prediction
-#'
-#' Coordinates and predictor variables are dropped, leaving only what predict()
-#' added. With keep_data = TRUE the predictors are stacked in front of the
-#' outputs, so this filter is what separates the two.
-#'
-#' @param pred A stored prediction, SpatRaster or data frame.
-#' @param ell The ellipsoid it belongs to.
-#'
-#' @returns A character vector.
-#'
-#' @noRd
-report_pred_layer_names <- function(pred, ell){
-  if(is.null(pred)) return(character(0))
-  nms <- if(inherits(pred, "SpatRaster")) names(pred) else colnames(pred)
-  setdiff(nms, c("x", "y", ell$var_names))
-}
-
-
 #' Layer arguments implied by a stored prediction
 #'
 #' Recovered from the layers that came back, which is exact: a truncated layer

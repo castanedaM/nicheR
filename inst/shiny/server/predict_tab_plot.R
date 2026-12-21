@@ -6,9 +6,6 @@
 
 # Functions -----------------------------------------------------------------
 
-# pred_palette(), pred_colors(), pred_legend_panel() and pred_layer_range()
-# live in helpers.R, shared with the generate tab
-
 predict_draw_espace_panel <- function(v1, v2, s, layer = NULL, title = NULL){
 
   lims <- compute_lims(v1, v2, s)

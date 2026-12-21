@@ -43,7 +43,16 @@ function(input, output, session){
 
   )
 
-  source("server/helpers.R", local = TRUE)
+  # Helpers go first, the tabs use them. They read input, session, and
+  # session_data, so everything here needs local = TRUE.
+  source("server/helpers/general.R", local = TRUE)
+  source("server/helpers/files.R", local = TRUE)
+  source("server/helpers/ellipsoids.R", local = TRUE)
+  source("server/helpers/predictions.R", local = TRUE)
+  source("server/helpers/bias.R", local = TRUE)
+  source("server/helpers/points.R", local = TRUE)
+  source("server/helpers/plots.R", local = TRUE)
+
   source("server/save_load_session.R", local = TRUE)
   source("server/report_main.R", local = TRUE)
   source("server/report_builder.R", local = TRUE)

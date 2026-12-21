@@ -4,88 +4,6 @@
 
 # Functions -----------------------------------------------------------------
 
-compute_lims <- function(v1, v2, s){
-
-  ell_valid <- s$has_ell &&
-    !is.null(s$ell$cov_matrix) &&
-    all(is.finite(s$ell$cov_matrix))
-
-  if(s$zoom_mode_espace == "ellipsoid" && ell_valid){
-    idx <- match(c(v1, v2), s$ell$var_names)
-    if(any(is.na(idx))) return(list(xlim = c(0, 1), ylim = c(0, 1), asp = NA))
-    ell_pts <- ellipsoid_boundary_2d(s$ell, n_segments = 100, dim = idx)
-    pad_x <- diff(range(ell_pts[, 1])) * 0.1
-    pad_y <- diff(range(ell_pts[, 2])) * 0.1
-    xlim <- range(ell_pts[, 1]) + c(-pad_x, pad_x)
-    ylim <- range(ell_pts[, 2]) + c(-pad_y, pad_y)
-    return(list(xlim = xlim, ylim = ylim, asp = diff(ylim) / diff(xlim)))
-  }
-
-  bg <- session_data$bg_df
-  ranges <- s$show_lines$ranges
-
-  # All data frames keyed by v1/v2 so rbind works correctly
-  pts_xy <- if(!is.null(bg)){
-    bg[, c(v1, v2)]
-  } else if(!is.null(ranges)){
-    df <- data.frame(x = c(ranges$mins[[v1]], ranges$maxs[[v1]]),
-                     y = c(ranges$mins[[v2]], ranges$maxs[[v2]]))
-    names(df) <- c(v1, v2)
-    df
-  } else {
-    df <- data.frame(x = c(0, 1), y = c(0, 1))
-    names(df) <- c(v1, v2)
-    df
-  }
-
-  # Range line positions keyed by v1/v2 to match pts_xy
-  range_pts <- if(!is.null(ranges) &&
-                  !is.null(ranges$mins[[v1]]) &&
-                  !is.null(ranges$maxs[[v1]])){
-    df <- data.frame(x = c(ranges$mins[[v1]], ranges$maxs[[v1]]),
-                     y = c(ranges$mins[[v2]], ranges$maxs[[v2]]))
-    names(df) <- c(v1, v2)
-    df
-  } else {
-    NULL
-  }
-
-  if(ell_valid){
-    idx <- match(c(v1, v2), s$ell$var_names)
-    if(!any(is.na(idx))){
-      ell_pts <- ellipsoid_boundary_2d(s$ell, n_segments = 100, dim = idx)
-      all_pts <- if(!is.null(range_pts)) rbind(pts_xy, range_pts) else pts_xy
-
-      # With no background (virtual mode) nothing holds the axes still, so
-      # the limits were refit to the ellipsoid on every centroid step and the
-      # range lines slid across the plot even though their values never
-      # changed. A fixed frame stands in for the background: the ranges
-      # widened by the ellipsoid's half-width on each side, which is how far
-      # the boundary reaches when the centroid sits on a range line. The
-      # half-width does not change when the ellipsoid is moved or rotated, so
-      # the frame stays put. The limits still grow if the ellipsoid leaves it.
-      if(is.null(bg) && !is.null(range_pts)){
-        half_w <- c(diff(range(ell_pts[, 1])), diff(range(ell_pts[, 2]))) / 2
-        frame <- range_pts
-        frame[[v1]] <- frame[[v1]] + c(-half_w[1], half_w[1])
-        frame[[v2]] <- frame[[v2]] + c(-half_w[2], half_w[2])
-        all_pts <- rbind(all_pts, frame)
-      }
-
-      lims <- safe_lims(all_pts, ell_pts)
-      return(c(lims, list(asp = NA)))
-    }
-  }
-
-  # No ellipsoid: expand bg limits to include range lines
-  all_x <- c(pts_xy[, 1], if(!is.null(range_pts)) range_pts[[v1]])
-  all_y <- c(pts_xy[, 2], if(!is.null(range_pts)) range_pts[[v2]])
-
-  list(xlim = range(all_x, na.rm = TRUE),
-       ylim = range(all_y, na.rm = TRUE),
-       asp = NA)
-}
-
 build_draw_espace_panel <- function(v1, v2, s){
 
   lims <- compute_lims(v1, v2, s)
@@ -196,13 +114,6 @@ build_draw_gspace_panel <- function(rast, s, title = NULL, col = NULL){
   }
 }
 
-build_draw_gspace_all <- function(vars, s){
-  n_cols <- 2
-  n_rows <- ceiling(length(vars) / n_cols)
-  par(mfrow = c(n_rows, n_cols), mar = c(4, 4, 2, 1))
-  for(i in seq_len(length(vars)))
-    build_draw_gspace_panel(session_data$bg_raster[[vars[i]]], s)
-}
 
 # Called at the top of every draw function.
 # Returns a plain list so drawing functions are pure and testable.
@@ -384,7 +295,6 @@ observeEvent({
   req(vars)
   update_axis_selectors("build_plot_combined_x", "build_plot_combined_y", vars)
 }, ignoreInit = FALSE)
-
 
 
 # Outputs -----------------------------------------------------------------
@@ -1123,8 +1033,6 @@ output$build_plot_settings_ui <- renderUI({
 })
 
 # Export Logic ------------------------------------------------------------
-
-# plot_open_device() lives in helpers.R, shared by every tab's export
 
 output$build_export_settings_ui <- renderUI({
 

@@ -9,18 +9,6 @@
 
 # POINT SET VISIBILITY ----------------------------------------------------
 
-# Point sets currently drawn in the plots. Keys are prefixed with the
-# ellipsoid id, since two ellipsoids can produce sets with identical
-# parameter signatures.
-occ_visible <- reactiveVal(character(0))
-
-# Builds a visibility key. Kept as a function so the separator lives in
-# one place.
-occ_vis_key <- function(ell_id, set) paste0(ell_id, "::", set)
-
-# Panels stay readable up to a 2x2 grid
-OCC_MAX_VISIBLE <- 4L
-
 # Sets the user has toggled visible for the current ellipsoid, in the order
 # they were toggled. Falls back to the first set so the plots are never
 # blank when data points exist.

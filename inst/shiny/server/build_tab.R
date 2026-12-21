@@ -12,7 +12,7 @@
 # Date last updated: 10/06/2026
 
 
-# DEBUG -------------------------------------------------------------------
+# SLIDERS ON SCREEN -------------------------------------------------------
 
 # Which ellipsoid the covariance sliders currently on screen belong to.
 # Set when they render, checked before any slider value is applied.
@@ -32,7 +32,6 @@ centroid_steps <- reactiveVal(NULL)
 # Which ellipsoid the confidence level box currently on screen belongs to
 cl_owner <- reactiveVal(NULL)
 
-# cov_upper(), the pairwise covariances in slider order, lives in helpers.R
 
 # REACTIVE VALUES ---------------------------------------------------------
 
@@ -44,37 +43,6 @@ ell_mode <- reactiveVal("edit")
 # empties the slot on a change of variables lets that one change through
 vars_reset_skip <- reactiveVal(FALSE)
 
-# Bumped whenever a different ellipsoid enters the working slot. The panels
-# below depend on this instead of current_ellipsoid, so editing a slider
-# does not tear down the panel holding that slider.
-ell_slot <- reactiveVal(0L)
-
-# Puts an ellipsoid into the working slot. Lineage lives on the ellipsoid
-# itself as parent_id, so nothing else needs to be tracked here.
-# Bumping ell_slot is what makes the isolated panels rebuild.
-set_working_ellipsoid <- function(ell, mode = "edit"){
-
-  session_data$current_ellipsoid <- ell
-  ell_mode(mode)
-
-  ell_slot(ell_slot() + 1L)
-
-  covariance_set(FALSE)
-  centroid_set(FALSE)
-}
-
-# Empties the working slot. Separate from the above so every caller goes
-# through one of the two and ell_slot can never be missed.
-clear_working_ellipsoid <- function(){
-
-  session_data$current_ellipsoid <- NULL
-  ell_mode("edit")
-
-  ell_slot(ell_slot() + 1L)
-
-  covariance_set(FALSE)
-  centroid_set(FALSE)
-}
 
 # TRUE when the working ellipsoid is not in the library, or differs from the
 # copy stored there (edited but not updated)
