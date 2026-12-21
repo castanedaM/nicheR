@@ -1,7 +1,7 @@
 # Plot all pairwise 2D ellipsoid projections
 
-Plots all pairwise two-dimensional slices of a `nicheR_ellipsoid` in a
-multi-panel layout using
+Plots all pairwise two-dimensional projections of a `nicheR_ellipsoid`
+in a multi-panel layout using
 [`plot_ellipsoid()`](https://castanedam.github.io/nicheR/reference/plot_ellipsoid.md).
 When `background` or `prediction` is supplied, axis limits are computed
 once from the global range of all variables and shared across every
@@ -72,27 +72,26 @@ ma_bios <- terra::rast(system.file("extdata/ma_bios.tif", package = "nicheR"))
 back_df <- as.data.frame(ma_bios, xy = TRUE)
 
 plot_ellipsoid_pairs(ell3d,
-                     background = back_df,
-                     col_ell = "#e10000", col_bg = "grey70",
-                     lwd = 2, pch = 20, cex_bg = 0.3)
+ background = back_df,
+ col_ell = "#e10000", col_bg = "grey70",
+ lwd = 2, pch = 20, cex_bg = 0.3)
 
 
 # With truncated suitability predictions
 pred_trunc <- predict(ell3d,
-                      newdata = back_df[, ell3d$var_names],
-                      include_suitability = FALSE,
-                      include_mahalanobis = FALSE,
-                      suitability_truncated = TRUE)
+ newdata = back_df[, ell3d$var_names],
+ include_suitability = FALSE,
+ include_mahalanobis = FALSE,
+ suitability_truncated = TRUE)
 #> Starting: suitability prediction using newdata of class: data.frame...
 #> Step: Using 3 predictor variables: bio_1, bio_12, bio_15
 #> Done: Prediction completed successfully. Returned columns: bio_1, bio_12, bio_15, suitability_trunc
 
 plot_ellipsoid_pairs(ell3d,
-                     prediction = pred_trunc,
-                     col_layer  = "suitability_trunc",
-                     col_bg  = "#d4d4d4",
-                     col_ell = "#e10000", lwd = 2, pch = 20, cex_bg = 0.3)
+ prediction = pred_trunc,
+ col_layer  = "suitability_trunc",
+ col_bg  = "#d4d4d4",
+ col_ell = "#e10000", lwd = 2, pch = 20, cex_bg = 0.3)
 
 
-#'
 ```

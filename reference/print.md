@@ -45,7 +45,7 @@ not modify the underlying object.
 ``` r
 range_df <- data.frame(bio_1  = c(22, 28),
                        bio_12 = c(1000, 3500))
-ell <- build_ellipsoid(range = range_df)
+ell <- build_ellipsoid(ranges = range_df)
 #> Starting: building ellipsoidal niche from ranges...
 #> Step: computing covariance matrix...
 #> Step: computing additional ellipsoidal niche metrics...
@@ -54,7 +54,7 @@ print(ell)
 #> nicheR Ellipsoid Object
 #> -----------------------
 #> Dimensions:        2D
-#> Chi-square cutoff: 9.21
+#> Chi-square cutoff: 5.991
 #> Centroid (mu):     25, 2250
 #> 
 #> Covariance matrix:
@@ -67,19 +67,19 @@ print(ell)
 #> bio_1-bio_12 -416.667 416.667
 #> 
 #> Ellipsoid semi-axis lengths:
-#>   1264.523, 3.035
+#>   1019.895, 2.448
 #> 
 #> Ellipsoid axis endpoints:
 #>  Axis 1:
 #>          bio_1   bio_12
-#> vertex_a    25  985.477
-#> vertex_b    25 3514.523
+#> vertex_a    25 1230.105
+#> vertex_b    25 3269.895
 #> 
 #>  Axis 2:
 #>           bio_1 bio_12
-#> vertex_a 28.035   2250
-#> vertex_b 21.965   2250
+#> vertex_a 27.448   2250
+#> vertex_b 22.552   2250
 #> 
-#> Ellipsoid volume:  12056.31
+#> Ellipsoid volume:  7842.809
 #> 
 ```

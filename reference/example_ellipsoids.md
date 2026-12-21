@@ -20,8 +20,13 @@ example_sp_4
 
 ## Format
 
-Objects of class `nicheR_ellipsoid` (which are `list`s) with 13
+Objects of class `nicheR_ellipsoid` (which are `list`s) with 15
 elements:
+
+- ranges:
+
+  Matrix. The minimum and maximum of each variable used to build the
+  niche.
 
 - dimensions:
 
@@ -53,7 +58,7 @@ elements:
 
 - cl:
 
-  Numeric. Confidence level used (e.g., 0.99).
+  Numeric. Confidence level used, 0.99.
 
 - chi2_cutoff:
 
@@ -73,38 +78,49 @@ elements:
 
 - cov_limits:
 
-  List. Axis-aligned minimum and maximum covariance limits.
+  Data frame. Minimum and maximum covariance allowed for each pair of
+  variables.
 
-An object of class `nicheR_ellipsoid` of length 13.
+- cov_limits_remaining:
 
-An object of class `nicheR_ellipsoid` of length 13.
+  Data frame. Covariance limits still available after the covariance was
+  updated.
 
 An object of class `nicheR_ellipsoid` of length 14.
+
+An object of class `nicheR_ellipsoid` of length 14.
+
+An object of class `nicheR_ellipsoid` of length 15.
 
 ## Details
 
 These objects serve as templates for testing community simulation and
 projection functions. They were generated using
 [`build_ellipsoid`](https://castanedam.github.io/nicheR/reference/build_ellipsoid.md)
-and modified with
+with `cl = 0.99` instead of the default 0.95, and modified with
 [`update_ellipsoid_covariance`](https://castanedam.github.io/nicheR/reference/update_ellipsoid_covariance.md)
 to reflect distinct ecological strategies:
 
 - **`example_sp_1`**: A 2D niche (`bio_1`, `bio_12`) with a broad,
-  warm-climate preference and wide precipitation tolerance. It includes
-  a positive covariance (750) between temperature and precipitation.
+  warm-climate preference and wide precipitation tolerance (`bio_1` from
+  20 to 32, `bio_12` from 750 to 4000). It includes a positive
+  covariance (750) between temperature and precipitation.
 
 - **`example_sp_2`**: A 2D niche (`bio_1`, `bio_12`) shifted toward
-  cooler and wetter environments compared to `example_sp_1`, with a
-  positive covariance (500).
+  cooler and wetter environments compared to `example_sp_1` (`bio_1`
+  from 12 to 24, `bio_12` from 1400 to 4500), with a positive covariance
+  (500).
 
 - **`example_sp_3`**: A 2D niche (`bio_1`, `bio_12`) representing a
-  warm-adapted specialist restricted to dry environments. It has a much
-  smaller niche volume and a slight positive covariance (120).
+  warm-adapted specialist restricted to dry environments (`bio_1` from
+  18 to 30, `bio_12` from 200 to 1100). It has a much smaller niche
+  volume and a slight positive covariance (120).
 
 - **`example_sp_4`**: A 3D niche (`bio_1`, `bio_12`, `bio_15`) adapted
-  to seasonally pulsed precipitation environments. It features a strong
-  negative covariance (-5000) between annual precipitation and
+  to seasonally pulsed precipitation environments (`bio_1` from 22 to
+  32, `bio_12` from 800 to 4200, `bio_15` from 45 to 115). It features a
+  positive covariance (200) between temperature and precipitation and a
+  strong negative covariance (-5000) between annual precipitation and
   precipitation seasonality.
 
 ## See also

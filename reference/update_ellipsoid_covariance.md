@@ -51,7 +51,7 @@ between two variables tilts the ellipsoid so that high values of one
 variable tend to co-occur with high values of the other. Negative
 covariance tilts it in the opposite direction.
 
-The updated covariance matrix must remain positive definite — if the
+The updated covariance matrix must remain positive definite. If the
 requested value would violate this, use
 [`covariance_limits`](https://castanedam.github.io/nicheR/reference/covariance_limits.md)
 to find the safe range before calling this function.
@@ -68,7 +68,7 @@ to find valid covariance ranges before updating.
 ``` r
 range_df <- data.frame(bio_1  = c(22, 28),
                        bio_12 = c(1000, 3500))
-ell <- build_ellipsoid(range = range_df)
+ell <- build_ellipsoid(ranges = range_df)
 #> Starting: building ellipsoidal niche from ranges...
 #> Step: computing covariance matrix...
 #> Step: computing additional ellipsoidal niche metrics...
@@ -90,7 +90,7 @@ ell_corr
 #> nicheR Ellipsoid Object
 #> -----------------------
 #> Dimensions:        2D
-#> Chi-square cutoff: 9.21
+#> Chi-square cutoff: 5.991
 #> Centroid (mu):     25, 2250
 #> 
 #> Covariance matrix:
@@ -103,19 +103,19 @@ ell_corr
 #> bio_1-bio_12 -416.667 416.667
 #> 
 #> Ellipsoid semi-axis lengths:
-#>   1264.523, 2.946
+#>   1019.895, 2.376
 #> 
 #> Ellipsoid axis endpoints:
 #>  Axis 1:
 #>           bio_1   bio_12
-#> vertex_a 25.728  985.477
-#> vertex_b 24.272 3514.523
+#> vertex_a 25.587 1230.105
+#> vertex_b 24.413 3269.895
 #> 
 #>  Axis 2:
 #>           bio_1   bio_12
-#> vertex_a 27.946 2250.002
-#> vertex_b 22.054 2249.998
+#> vertex_a 27.376 2250.001
+#> vertex_b 22.624 2249.999
 #> 
-#> Ellipsoid volume:  11703.94
+#> Ellipsoid volume:  7613.586
 #> 
 ```

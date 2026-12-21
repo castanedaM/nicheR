@@ -1,8 +1,8 @@
 # Background environmental data for examples
 
-A dataset containing geographic coordinates and two bioclimatic
-variables used as a background point cloud for generating and testing
-niche ellipsoids.
+A dataset containing geographic coordinates and 8 of the 19 WorldClim
+bioclimatic variables, used as a background point cloud for generating
+and testing niche ellipsoids.
 
 ## Usage
 
@@ -12,7 +12,7 @@ back_data
 
 ## Format
 
-A data frame with 12,396 rows and 4 variables:
+A data frame with 10,047 rows and 10 variables:
 
 - x:
 
@@ -56,14 +56,17 @@ A data frame with 12,396 rows and 4 variables:
 
 ## Source
 
-<https://www.worldclim.org>
+WorldClim 2.1, <https://www.worldclim.org>
 
 ## Details
 
-This dataset represents an irregular point cloud typical of
-environmental background data used in ecological niche modeling (ENM).
-It is primarily used in the \`nicheR\` package to provide the
-environmental space for functions like
+Each row is one cell of the
+[`ma_bios`](https://castanedam.github.io/nicheR/reference/ma_bios.md)
+raster that has data, so this is the table version of that raster. The
+points sit on a regular 10 arc-minute grid in geography and form an
+irregular point cloud in environmental space, typical of the background
+data used in ecological niche modeling (ENM). It is used in the
+\`nicheR\` package to provide the environmental space for functions like
 [`conserved_ellipses`](https://castanedam.github.io/nicheR/reference/conserved_ellipses.md).
 
 ## Examples

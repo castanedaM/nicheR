@@ -25,7 +25,7 @@ nested_ellipses(object, n = 10, smallest_proportion = 0.1, bias = 1)
 - smallest_proportion:
 
   Numeric scalar in (0, 1). The scale of the smallest ellipse relative
-  to the original. Default is `0.1`.
+  to the original. It scales the length of the axes. Default is `0.1`.
 
 - bias:
 

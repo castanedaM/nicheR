@@ -1,4 +1,4 @@
-# Add occurrence points or other data to an existing E-space plot
+# Add data points or other data to an existing E-space plot
 
 Adds points to an existing environmental space plot created with
 [`plot_ellipsoid()`](https://castanedam.github.io/nicheR/reference/plot_ellipsoid.md).
@@ -9,10 +9,10 @@ variable (e.g., suitability) using a color palette.
 
 ``` r
 add_data(data, x, y,
-                pts_col = "#000000",pts_alpha  = 1,
-                col_layer = NULL,
-                pal = hcl.colors(100, palette = "Viridis"), rev_pal = FALSE,
-                pch = 1, cex = 1, bg_sample = NULL, ...)
+ pts_col = "#000000",pts_alpha  = 1,
+ col_layer = NULL,
+ pal = hcl.colors(100, palette = "Viridis"), rev_pal = FALSE,
+ pch = 1, cex = 1, bg_sample = NULL, ...)
 ```
 
 ## Arguments
@@ -37,8 +37,8 @@ add_data(data, x, y,
 
 - pts_alpha:
 
-  Numeric in `[0, 1]`. Transparency of points when `col_layer` is
-  `NULL`. Default is `1` (fully opaque).
+  Numeric in `[0, 1]`. Transparency of points. Default is `1` (fully
+  opaque).
 
 - col_layer:
 
@@ -84,9 +84,9 @@ Called for its side effect of adding points to the current plot. Returns
 ## Details
 
 When `col_layer` is provided, points are colored by the values of that
-column mapped onto the palette. `NA`s in `col_layer` are removed before
-plotting; zeros are retained as valid values (e.g., truncated
-suitability predictions outside the ellipsoid boundary).
+column mapped onto the palette. Points where `col_layer` is `NA` or zero
+are not plotted. In a truncated prediction these are the points outside
+the ellipsoid.
 
 ## See also
 
@@ -101,21 +101,21 @@ data("back_data", package = "nicheR")
 
 # Open base plot then add centroid as a cross
 plot_ellipsoid(ref_ellipse,
-               background = back_data,
-               col_ell = "#e10000", col_bg = "grey80",
-               lwd = 2, pch = 20, cex_bg = 0.4,
-               xlab = "Bio1", ylab = "Bio12")
+ background = back_data,
+ col_ell = "#e10000", col_bg = "grey80",
+ lwd = 2, pch = 20, cex_bg = 0.4,
+ xlab = "Bio1", ylab = "Bio12")
 
 # Add points colored by suitability on top of background
 pred_df <- utils::read.csv(system.file("extdata", "predictions_virt.csv", package = "nicheR"))
 plot_ellipsoid(ref_ellipse,
-               background = back_data,
-               col_ell = "#e10000", col_bg = "grey80",
-               lwd = 2, pch = 20, cex_bg = 0.4,
-               xlab = "Bio1", ylab = "Bio12")
+ background = back_data,
+ col_ell = "#e10000", col_bg = "grey80",
+ lwd = 2, pch = 20, cex_bg = 0.4,
+ xlab = "Bio1", ylab = "Bio12")
 add_data(pred_df,
-         x = "bio_1", y = "bio_12",
-         col_layer = "suitability",
-         pch = 20, cex = 0.5)
+ x = "bio_1", y = "bio_12",
+ col_layer = "suitability",
+ pch = 20, cex = 0.5)
 
 ```

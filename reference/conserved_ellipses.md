@@ -10,15 +10,15 @@ point-density.
 ``` r
 conserved_ellipses(object, background, n = 10, smallest_proportion = 0.1,
                   largest_proportion = 1.0, thin_background = FALSE,
-                  resolution = 100, seed = 1)
+                  resolution = 100, seed = NULL)
 ```
 
 ## Arguments
 
 - object:
 
-  A nicheR_ellipsoid object used as the reference. This is will be
-  considered the "largest" ellipse to be generated.
+  A nicheR_ellipsoid object with 2 variables, used as the reference.
+  This will be considered the "largest" ellipse to be generated.
 
 - background:
 
@@ -31,8 +31,8 @@ conserved_ellipses(object, background, n = 10, smallest_proportion = 0.1,
 
 - smallest_proportion:
 
-  Numeric scalar in `(0, 1)`. The scale of the smallest ellipse relative
-  to the original. Default is `0.1`.
+  Numeric scalar in `(0, 1)`. Minimum scaling factor for the variance.
+  Default is `0.1`.
 
 - largest_proportion:
 
@@ -53,8 +53,8 @@ conserved_ellipses(object, background, n = 10, smallest_proportion = 0.1,
 
 - seed:
 
-  Integer. Random seed for reproducibility. Default = 1. Set to NULL for
-  no seeding.
+  Integer or `NULL`. Random seed. With `NULL` (default), every run gives
+  different results. Set a number to get the same results again.
 
 ## Value
 

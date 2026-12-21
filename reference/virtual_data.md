@@ -7,7 +7,8 @@ object.
 ## Usage
 
 ``` r
-virtual_data(object, n = 100, truncate = FALSE, effect = "direct", seed = 1)
+virtual_data(object, n = 100, truncate = FALSE, sampling = "centroid",
+             seed = NULL)
 ```
 
 ## Arguments
@@ -23,21 +24,21 @@ virtual_data(object, n = 100, truncate = FALSE, effect = "direct", seed = 1)
 
 - truncate:
 
-  Logical. If `TRUE` (default), points are constrained within the
-  confidence limit (`cl`) defined in the object.
+  Logical. If `TRUE`, points are constrained within the confidence limit
+  (`cl`) defined in the object.
 
-- effect:
+- sampling:
 
-  Character. The distribution pattern of points. `"direct"` (default)
-  creates a concentration near the centroid. `"inverse"` creates higher
+  Character. The distribution pattern of points. `"centroid"` (default)
+  creates a concentration near the centroid. `"edge"` creates higher
   density towards the edges. `"uniform"` distributes points evenly
-  throughout the ellipsoid volume. Note: `"inverse"` and `"uniform"`
+  throughout the ellipsoid volume. Note: `"edge"` and `"uniform"`
   require `truncate = TRUE`.
 
 - seed:
 
-  Integer. Random seed for reproducibility. Default = 1. Set to `NULL`
-  for no seeding.
+  Integer or `NULL`. Random seed. With `NULL` (default), every run gives
+  different results. Set a number to get the same results again.
 
 ## Value
 
@@ -53,25 +54,27 @@ function uses eigen-decomposition to transform standard normal variables
 into the coordinate system defined by the ellipsoid's covariance
 structure.
 
-When `truncate = TRUE`, the function generates candidate points
-uniformly distributed within a bounding box (hyper-cube) defined by the
-ellipsoid's `axes_coordinates`. Points falling outside the ellipsoid
-(where Mahalanobis distance \\Md \>\\ `chi2_cutoff`) are removed.
+When `truncate = TRUE`, every point falls inside the ellipsoid, that is,
+where the squared Mahalanobis distance \\Md \le\\ `chi2_cutoff`. How the
+points are distributed inside it depends on the `sampling` argument:
 
-From this filtered pool, `n` points are selected using weighted random
-sampling without replacement. The weights are determined by the `effect`
-argument:
+- `"centroid"`: Points follow the multivariate normal density
+  (\\\exp(-0.5 \times Md)\\) truncated at the ellipsoid boundary, which
+  clusters them near the centroid. They are drawn from the normal
+  distribution itself, and the draws that fall outside are discarded.
 
-- `"direct"`: Weights are proportional to the multivariate normal
-  density (\\\exp(-0.5 \times Md)\\), clustering points near the
-  centroid.
+- `"edge"`: Points follow the complement of the normal density (\\1 -
+  \exp(-0.5 \times Md)\\), which pushes them toward the edges.
+  Candidates are drawn uniformly inside the ellipsoid and each one is
+  kept with a probability proportional to that weight.
 
-- `"inverse"`: Weights are proportional to the complement of the normal
-  density (\\1 - \exp(-0.5 \times Md)\\), pushing points toward the
-  edges.
+- `"uniform"`: All locations within the ellipsoid are equally likely,
+  resulting in a uniform distribution through its volume.
 
-- `"uniform"`: All points within the ellipsoid have equal weight,
-  resulting in a uniform spatial distribution.
+For `"edge"` and `"uniform"`, candidates are drawn uniformly within a
+bounding box around the ellipsoid, the centroid plus and minus
+\\\sqrt{diag(\Sigma) \times}\\ `chi2_cutoff`, and those outside the
+ellipsoid are removed.
 
 ## Examples
 
@@ -81,25 +84,25 @@ argument:
 data("ref_ellipse", package = "nicheR")
 
 # Generate virtual data from the reference niche
-vdata_direct <- virtual_data(ref_ellipse, n = 100, effect = "direct")
-vdata_inverse <- virtual_data(ref_ellipse, n = 100,
-                              effect = "inverse", truncate = TRUE)
+vdata_centroid <- virtual_data(ref_ellipse, n = 100, sampling = "centroid")
+vdata_edge <- virtual_data(ref_ellipse, n = 100,
+                           sampling = "edge", truncate = TRUE)
 
 # Check a sample of the generated data
-head(vdata_direct)
+head(vdata_centroid)
 #>         bio_1   bio_12
-#> [1,] 24.43048 1593.388
-#> [2,] 23.38038 1795.911
-#> [3,] 24.83258 1541.094
-#> [4,] 22.68868 2148.820
-#> [5,] 24.08559 1832.378
-#> [6,] 21.89134 1544.880
-head(vdata_inverse)
+#> [1,] 22.19251 2289.688
+#> [2,] 23.73222 1927.429
+#> [3,] 23.33924 1941.746
+#> [4,] 22.27891 1672.945
+#> [5,] 22.73030 2003.000
+#> [6,] 24.24802 1520.238
+head(vdata_edge)
 #>         bio_1   bio_12
-#> [1,] 25.29501 1600.449
-#> [2,] 22.98510 1564.597
-#> [3,] 22.22315 1578.350
-#> [4,] 26.29732 1385.688
-#> [5,] 26.45626 1258.054
-#> [6,] 26.72507 1737.921
+#> [1,] 20.60516 2198.483
+#> [2,] 25.21810 2035.450
+#> [3,] 22.76831 1505.183
+#> [4,] 25.43340 1895.187
+#> [5,] 20.11595 1896.475
+#> [6,] 25.73078 1255.533
 ```

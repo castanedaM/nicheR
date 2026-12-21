@@ -1,7 +1,8 @@
 # Update covariance values and calculate remaining safe limits
 
 Updates a variance-covariance matrix with specific values and identifies
-the safe limits for all remaining zero-covariance combinations.
+the safe, globally constrained limits for all remaining zero-covariance
+combinations using simultaneous shrinkage.
 
 ## Usage
 
@@ -26,8 +27,9 @@ update_covariance(varcov_matrix, covariance = 0, tol = 1e-6)
 
 ## Value
 
-A list containing `up_mat` (updated matrix) and `limits` (data frame of
-safe limits for remaining zero-cov pairs).
+A list containing `updated_matrix` (the updated matrix) and
+`remaining_limits` (a data frame with the safe limits for the pairs that
+still have a covariance of zero).
 
 ## Examples
 
@@ -60,7 +62,8 @@ update_covariance(v_mat_3d, covariance = 2.0)
 #> 
 
 # 3. 3D Partial: Define two, find limits for the remaining precip-hum
-update_covariance(v_mat_3d, covariance = c("temp-precip" = -4, "temp-hum" = 5))
+update_covariance(v_mat_3d,
+                  covariance = c("temp-precip" = -4, "temp-hum" = 5))
 #> $updated_matrix
 #>      temp precip hum
 #> [1,]   10     -4   5
@@ -68,7 +71,7 @@ update_covariance(v_mat_3d, covariance = c("temp-precip" = -4, "temp-hum" = 5))
 #> [3,]    5      0   7
 #> 
 #> $remaining_limits
-#>                  min     max
-#> precip-hum -5.911512 1.91152
+#>                  min      max
+#> precip-hum -5.856918 1.893145
 #> 
 ```

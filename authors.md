@@ -15,16 +15,17 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/castanedaM/nicheR/blob/master/DESCRIPTION)
+[`inst/CITATION`](https://github.com/castanedaM/nicheR/blob/master/inst/CITATION)
 
-Castaneda-Guzman M, Hughes C, Paansri P, Cobos M (2026). *nicheR:
-Ellipsoid-Based Virtual Niches and Visualization*. R package version
-0.1.0, <https://github.com/castanedaM/nicheR>.
+Castaneda-Guzman M, Hughes C, Paansri P, Cobos ME (2026). *nicheR: An R
+package for constructing and visualizing ellipsoid-based virtual
+niches*. R package version 0.2.0,
+<https://CRAN.R-project.org/package=nicheR>.
 
     @Manual{,
-      title = {nicheR: Ellipsoid-Based Virtual Niches and Visualization},
+      title = {nicheR: An R package for constructing and visualizing ellipsoid-based virtual niches},
       author = {Mariana Castaneda-Guzman and Connor Hughes and Paanwaris Paansri and Marlon E. Cobos},
       year = {2026},
-      note = {R package version 0.1.0},
-      url = {https://github.com/castanedaM/nicheR},
+      note = {R package version 0.2.0},
+      url = {https://CRAN.R-project.org/package=nicheR},
     }

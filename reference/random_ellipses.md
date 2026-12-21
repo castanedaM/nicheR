@@ -9,15 +9,16 @@ eigenvalues restricted by user-defined limits.
 ``` r
 random_ellipses(object, background, n = 10, smallest_proportion = 0.1,
                 largest_proportion = 1.0, thin_background = FALSE,
-                resolution = 50, seed = 1)
+                resolution = 50, seed = NULL)
 ```
 
 ## Arguments
 
 - object:
 
-  A nicheR_ellipsoid object used as a reference ellipse (the biggest to
-  be generated), and containing at least `covariance_matrix` and `cl`.
+  A nicheR_ellipsoid object with 2 variables, used as a reference
+  ellipse (the biggest to be generated), and containing at least
+  `cov_matrix` and `cl`.
 
 - background:
 
@@ -53,8 +54,8 @@ random_ellipses(object, background, n = 10, smallest_proportion = 0.1,
 
 - seed:
 
-  Integer. Random seed for reproducibility. Default = 1. Set to NULL for
-  no seeding.
+  Integer or `NULL`. Random seed. With `NULL` (default), every run gives
+  different results. Set a number to get the same results again.
 
 ## Value
 

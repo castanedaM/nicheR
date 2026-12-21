@@ -10,18 +10,18 @@
   - [Background points](#background-points)
   - [Prediction colored by a continuous
     variable](#prediction-colored-by-a-continuous-variable)
-  - [Truncated predictions and grey outside
-    region](#truncated-predictions-and-grey-outside-region)
+  - [Truncated predictions and gray outside
+    region](#truncated-predictions-and-gray-outside-region)
   - [Reversed palette and
     transparency](#reversed-palette-and-transparency)
   - [Subsampling large datasets](#subsampling-large-datasets)
   - [Fixed axis limits for comparing
     ellipsoids](#fixed-axis-limits-for-comparing-ellipsoids)
 - [add_data() and add_ellipsoid()](#add_data-and-add_ellipsoid)
-  - [Layering background, occurrences, and
-    boundary](#layering-background-occurrences-and-boundary)
-  - [Coloring occurrence points by a continuous
-    variable](#coloring-occurrence-points-by-a-continuous-variable)
+  - [Layering background, data points, and
+    boundary](#layering-background-data-points-and-boundary)
+  - [Coloring data points by a continuous
+    variable](#coloring-data-points-by-a-continuous-variable)
 - [plot_ellipsoid_pairs()](#plot_ellipsoid_pairs)
   - [Pairs with background](#pairs-with-background)
   - [Pairs with predictions](#pairs-with-predictions)
@@ -58,13 +58,17 @@ and then add data or boundaries on top with
 and
 [`add_ellipsoid()`](https://castanedam.github.io/nicheR/reference/add_ellipsoid.md).
 
+For an explanation of E-space and of the values shown in these plots,
+see the vignette [Concepts behind
+nicheR](https://castanedam.github.io/nicheR/articles/concepts.html).
+
   
 
 ## Getting ready
 
 If `nicheR` has not been installed yet, please do so. See the [Main
-guide](https://castanedam.github.io/nicheR/articles/index.md) for
-installation instructions.
+guide](https://castanedam.github.io/nicheR/index.html) for installation
+instructions.
 
 ``` r
 
@@ -80,7 +84,10 @@ original_par <- par(no.readonly = TRUE)
 
 We use the same example data as in the other vignettes: a
 two-dimensional `nicheR_ellipsoid` object for a reference species and
-the corresponding North American background data.
+the corresponding background data for part of the Americas. The
+reference niche was built with `cl = 0.99` instead of the default 0.95
+(see [The niche as an
+ellipsoid](https://castanedam.github.io/nicheR/articles/concepts.html#the-niche-as-an-ellipsoid)).
 
 ``` r
 
@@ -117,6 +124,19 @@ pred_trunc <- predict(ref_ellipse,
                       include_suitability = FALSE,
                       suitability_truncated = TRUE,
                       verbose = FALSE)
+```
+
+  
+
+The lines below define the margins and the color palettes used in the
+plots of this vignette.
+
+``` r
+
+# Shared settings used throughout
+mars     <- c(4, 4, 2, 1)
+blue_pal <- hcl.colors(100, palette = "Oslo", rev = TRUE)
+vir_pal  <- hcl.colors(100, palette = "Viridis")
 ```
 
   
@@ -254,7 +274,7 @@ legend("topright",
 
   
 
-### Truncated predictions and grey outside region
+### Truncated predictions and gray outside region
 
 When `col_layer` points to a truncated prediction column
 (`suitability_trunc` or `Mahalanobis_trunc`),
@@ -453,23 +473,23 @@ and
 layer content onto an existing plot opened by
 [`plot_ellipsoid()`](https://castanedam.github.io/nicheR/reference/plot_ellipsoid.md).
 The key thing to keep in mind is drawing order: whatever is drawn last
-sits on top. The typical order is background first, occurrence points
-second, ellipsoid boundary last.
+sits on top. The typical order is background first, data points second,
+ellipsoid boundary last.
 
   
 
-### Layering background, occurrences, and boundary
+### Layering background, data points, and boundary
 
 This is the most common layering pattern. We open the plot with a muted
-background, add occurrence points in a distinctive color, then draw the
+background, add data points in a distinctive color, then draw the
 ellipsoid boundary on top so it is not obscured by the points.
 
 ``` r
 
-# Simulate occurrence points from inside the ellipsoid
+# Simulate data points from inside the ellipsoid
 set.seed(42)
-occ_idx <- sample(which(pred_trunc$suitability_trunc > 0), 40)
-occ_pts <- back_data[occ_idx, ref_ellipse$var_names]
+rec_idx <- sample(which(pred_trunc$suitability_trunc > 0), 40)
+rec_pts <- back_data[rec_idx, ref_ellipse$var_names]
 
 par(mar = mars)
 
@@ -481,10 +501,10 @@ plot_ellipsoid(ref_ellipse,
                pch = ".", lwd = 1,
                xlab = "Bio1 (Mean Annual Temperature)",
                ylab = "Bio12 (Annual Precipitation)",
-               main = "Background + occurrences + boundary")
+               main = "Background + data points + boundary")
 
-# Step 2: occurrence points on top of background
-add_data(occ_pts,
+# Step 2: data points on top of background
+add_data(rec_pts,
          x = "bio_1", y = "bio_12",
          pts_col = "#0004d5", pch = 19, cex = 1.2)
 
@@ -492,7 +512,7 @@ add_data(occ_pts,
 add_ellipsoid(ref_ellipse, col_ell = "#e10000", lwd = 2)
 
 legend("topright",
-       legend = c("Background", "Occurrences", "Ellipsoid boundary"),
+       legend = c("Background", "Data points", "Ellipsoid boundary"),
        col    = c("#c5c5c5", "#0004d5", "#e10000"),
        pch    = c(16, 19, NA), lty = c(NA, NA, 1),
        lwd    = c(NA, NA, 2), cex = 0.8, bty = "n")
@@ -502,27 +522,27 @@ legend("topright",
 
   
 
-### Coloring occurrence points by a continuous variable
+### Coloring data points by a continuous variable
 
 [`add_data()`](https://castanedam.github.io/nicheR/reference/add_data.md)
 also supports `col_layer`, which maps a continuous column onto a palette
 the same way
 [`plot_ellipsoid()`](https://castanedam.github.io/nicheR/reference/plot_ellipsoid.md)
 does. This is useful for showing suitability, Mahalanobis distance, or
-any other variable at the occurrence locations on top of a background.
+any other variable at the data point locations on top of a background.
 
 ``` r
 
-# Predict suitability at the occurrence points
-occ_pred <- predict(ref_ellipse,
-                    newdata = occ_pts,
+# Predict suitability at the data points
+rec_pred <- predict(ref_ellipse,
+                    newdata = rec_pts,
                     include_suitability = TRUE,
                     include_mahalanobis = FALSE,
                     verbose = FALSE)
 
 par(mar = mars)
 
-# Background in grey
+# Background in gray
 plot_ellipsoid(ref_ellipse,
                background = back_data[, ref_ellipse$var_names],
                col_bg  = "#d4d4d4",
@@ -530,10 +550,10 @@ plot_ellipsoid(ref_ellipse,
                pch = ".", lwd = 2,
                xlab = "Bio1 (Mean Annual Temperature)",
                ylab = "Bio12 (Annual Precipitation)",
-               main = "Occurrences colored by suitability")
+               main = "Data points colored by suitability")
 
-# Occurrence points colored by suitability
-add_data(occ_pred,
+# Data points colored by suitability
+add_data(rec_pred,
          x = "bio_1", y = "bio_12",
          col_layer = "suitability",
          pal       = vir_pal,
@@ -578,7 +598,7 @@ range_3d <- data.frame(bio_1  = c(27, 35),
                        bio_12 = c(1000, 1500),
                        bio_15 = c(60, 75))
 
-ellipse_3d <- build_ellipsoid(range = range_3d)
+ellipse_3d <- build_ellipsoid(ranges = range_3d)
 #> Starting: building ellipsoidal niche from ranges...
 #> Step: computing covariance matrix...
 #> Step: computing additional ellipsoidal niche metrics...
@@ -636,7 +656,7 @@ plot_ellipsoid_pairs(ellipse_3d,
 
   
 
-The grey outside region and colored inside region behave identically to
+The gray outside region and colored inside region behave identically to
 a single
 [`plot_ellipsoid()`](https://castanedam.github.io/nicheR/reference/plot_ellipsoid.md)
 call with a truncated `col_layer`, applied consistently across every

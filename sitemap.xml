@@ -3,11 +3,13 @@
 <url><loc>https://castanedam.github.io/nicheR/LICENSE-text.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/LICENSE.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/articles/bias.html</loc></url>
+<url><loc>https://castanedam.github.io/nicheR/articles/concepts.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/articles/creating_ellipsoid_based_niches.html</loc></url>
-<url><loc>https://castanedam.github.io/nicheR/articles/generating_occurrence.html</loc></url>
+<url><loc>https://castanedam.github.io/nicheR/articles/generating_data.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/articles/index.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/articles/plotting_vignette.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/articles/predict.html</loc></url>
+<url><loc>https://castanedam.github.io/nicheR/articles/shiny_app_vignette.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/articles/virtual_communities.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/authors.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/index.html</loc></url>
@@ -31,6 +33,8 @@
 <url><loc>https://castanedam.github.io/nicheR/reference/nested_ellipses.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/new_nicheR_community.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/new_nicheR_ellipsoid.html</loc></url>
+<url><loc>https://castanedam.github.io/nicheR/reference/nicheR-package.html</loc></url>
+<url><loc>https://castanedam.github.io/nicheR/reference/nicheR_gui.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/plot_community.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/plot_ellipsoid.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/plot_ellipsoid_3d.html</loc></url>
@@ -47,6 +51,7 @@
 <url><loc>https://castanedam.github.io/nicheR/reference/sample_data.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/save_nicheR.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/update_covariance.html</loc></url>
+<url><loc>https://castanedam.github.io/nicheR/reference/update_ellipsoid_centroid.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/update_ellipsoid_covariance.html</loc></url>
 <url><loc>https://castanedam.github.io/nicheR/reference/virtual_data.html</loc></url>
 </urlset>

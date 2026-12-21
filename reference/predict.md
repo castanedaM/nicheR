@@ -22,7 +22,14 @@ predict(
 )
 
 # S3 method for class 'nicheR_community'
-predict(object, newdata, prediction = "Mahalanobis", verbose = TRUE, ...)
+predict(
+  object,
+  newdata,
+  prediction = "Mahalanobis",
+  adjust_truncation_level = NULL,
+  verbose = TRUE,
+  ...
+)
 ```
 
 ## Arguments
@@ -113,7 +120,7 @@ columns are ignored.
 ``` r
 range_df <- data.frame(bio_1 = c(22, 28),
                        bio_12 = c(1000, 3500))
-ell <- build_ellipsoid(range = range_df)
+ell <- build_ellipsoid(ranges = range_df)
 #> Starting: building ellipsoidal niche from ranges...
 #> Step: computing covariance matrix...
 #> Step: computing additional ellipsoidal niche metrics...
@@ -158,11 +165,7 @@ colnames(pred_all)
 #> [4] "bio_12"            "Mahalanobis"       "suitability"      
 #> [7] "Mahalanobis_trunc" "suitability_trunc"
 
-nicheR::plot_ellipsoid(object = ell, prediction = pred_all)
-
-#' nicheR::plot_ellipsoid(object = ell, prediction = pred_all, col_layer = "suitability")
-
-# Raster input: returns a SpatRaster
+# Raster input: returns a SpatRasters with as many layers as requested outputs
 pred_rast <- predict(ell,
                      newdata = ma_bios[[ell$var_names]],
                      include_suitability = TRUE,
@@ -170,18 +173,10 @@ pred_rast <- predict(ell,
 #> Starting: suitability prediction using newdata of class: SpatRaster...
 #> Step: Using 2 predictor variables: bio_1, bio_12
 #> Done: Prediction completed successfully. Returned raster layers: Mahalanobis, suitability, suitability_trunc
-pred_rast
-#> class       : SpatRaster
-#> size        : 150, 240, 3  (nrow, ncol, nlyr)
-#> resolution  : 0.1666667, 0.1666667  (x, y)
-#> extent      : -100, -60, 5, 30  (xmin, xmax, ymin, ymax)
-#> coord. ref. : lon/lat WGS 84 (EPSG:4326)
-#> source(s)   : memory
-#> names       : Mahalanobis, suitability, suitability_trunc
-#> min values  :    0.002385,           0,                 0
-#> max values  :  453.252343,    0.998808,          0.998808
+names(pred_rast)
+#> [1] "Mahalanobis"       "suitability"       "suitability_trunc"
 
-terra::plot(pred_rast)
+terra::plot(pred_rast$suitability)
 
 
 # Adjust truncation level without refitting

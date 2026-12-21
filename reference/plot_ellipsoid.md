@@ -13,13 +13,13 @@ to layer additional data onto the plot after calling this function.
 
 ``` r
 plot_ellipsoid(object, background = NULL, prediction = NULL,
-               dim = c(1, 2), col_layer = NULL,
-               pal = hcl.colors(100, palette = "Viridis"), rev_pal = FALSE,
-               bg_sample = NULL,
-               lty = 1, lwd = 1, col_ell = "#000000",col_bg = "#8A8A8A",
-               pch = 1, alpha_bg = 1, alpha_ell = 1,
-               cex_ell = 1, cex_bg = 1,
-               fixed_lims = NULL,...)
+ dim = c(1, 2), col_layer = NULL,
+ pal = hcl.colors(100, palette = "Viridis"), rev_pal = FALSE,
+ bg_sample = NULL,
+ lty = 1, lwd = 1, col_ell = "#000000",col_bg = "#8A8A8A",
+ pch = 1, alpha_bg = 1, alpha_ell = 1,
+ cex_ell = 1, cex_bg = 1,
+ fixed_lims = NULL, xlim = NULL, ylim = NULL, ...)
 ```
 
 ## Arguments
@@ -120,6 +120,12 @@ plot_ellipsoid(object, background = NULL, prediction = NULL,
   to enforce consistent axis scales across panels, but can also be set
   manually by the user. Default is `NULL` (limits computed from data).
 
+- xlim, ylim:
+
+  Numeric vectors of length 2. Axis limits. If provided, they are used
+  instead of `fixed_lims` and the limits computed from data. Default is
+  `NULL`.
+
 - ...:
 
   Additional graphical parameters passed to
@@ -150,7 +156,7 @@ The function has three display modes depending on what is provided:
 ## See also
 
 [`add_data`](https://castanedam.github.io/nicheR/reference/add_data.md)
-to overlay occurrence points,
+to overlay data points,
 [`add_ellipsoid`](https://castanedam.github.io/nicheR/reference/add_ellipsoid.md)
 to overlay additional ellipsoid boundaries,
 [`plot_ellipsoid_pairs`](https://castanedam.github.io/nicheR/reference/plot_ellipsoid_pairs.md)
@@ -165,37 +171,37 @@ data("back_data", package = "nicheR")
 
 # Mode 1: ellipsoid boundary only
 plot_ellipsoid(ref_ellipse,
-               col_ell = "#e10000", lwd = 2,
-               xlab = "Bio1 (Mean Annual Temperature)",
-               ylab = "Bio12 (Annual Precipitation)")
+ col_ell = "#e10000", lwd = 2,
+ xlab = "Bio1 (Mean Annual Temperature)",
+ ylab = "Bio12 (Annual Precipitation)")
 
 
 # Mode 2: with background points
 plot_ellipsoid(ref_ellipse,
-               background = back_data,
-               col_ell = "#e10000", col_bg = "grey70",
-               lwd = 2, pch = 20, cex_bg = 0.4,
-               xlab = "Bio1", ylab = "Bio12")
+ background = back_data,
+ col_ell = "#e10000", col_bg = "grey70",
+ lwd = 2, pch = 20, cex_bg = 0.4,
+ xlab = "Bio1", ylab = "Bio12")
 
 
 # Mode 3: prediction colored by suitability
 pred_df <- utils::read.csv(system.file("extdata", "predictions_virt.csv", package = "nicheR"))
 
 plot_ellipsoid(ref_ellipse,
-               prediction = pred_df,
-               col_layer = "suitability",
-               bg_sample = 1000,
-               col_ell = "#e10000", lwd = 2,
-               pch = 20, cex_bg = 0.4,
-               xlab = "Bio1", ylab = "Bio12")
+ prediction = pred_df,
+ col_layer = "suitability",
+ bg_sample = 1000,
+ col_ell = "#e10000", lwd = 2,
+ pch = 20, cex_bg = 0.4,
+ xlab = "Bio1", ylab = "Bio12")
 
 
 # Mode 3b: truncated suitability, outside points shown in grey
 plot_ellipsoid(ref_ellipse,
-               prediction = pred_df,
-               col_layer = "suitability_trunc",
-               col_bg  = "#d4d4d4",
-               col_ell = "#e10000", lwd = 2, pch = 20, cex_bg = 0.4,
-               xlab = "Bio1", ylab = "Bio12")
+ prediction = pred_df,
+ col_layer = "suitability_trunc",
+ col_bg  = "#d4d4d4",
+ col_ell = "#e10000", lwd = 2, pch = 20, cex_bg = 0.4,
+ xlab = "Bio1", ylab = "Bio12")
 
 ```

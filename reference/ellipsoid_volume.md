@@ -43,16 +43,16 @@ Numeric. Geometric volume (or hypervolume) of the ellipsoid.
 ``` r
 range_df <- data.frame(bio_1 = c(22, 28),
                        bio_12 = c(1000, 3500))
-ell <- nicheR::build_ellipsoid(range = range_df)
+ell <- nicheR::build_ellipsoid(ranges = range_df)
 #> Starting: building ellipsoidal niche from ranges...
 #> Step: computing covariance matrix...
 #> Step: computing additional ellipsoidal niche metrics...
 #> Done: created ellipsoidal niche.
 
 ell$volume
-#> [1] 12056.31
+#> [1] 7842.809
 
 # or recalculate
 nicheR::ellipsoid_volume(n_dimensions = ell$dimensions, semi_axes_lengths = ell$semi_axes_lengths)
-#> [1] 12056.31
+#> [1] 7842.809
 ```

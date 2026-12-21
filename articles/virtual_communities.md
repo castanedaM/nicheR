@@ -5,7 +5,7 @@
 - [Description](#description)
 - [Getting ready](#getting-ready)
 - [Loading example data](#loading-example-data)
-- [Simulating a random community](#simulating-a-random-community)
+- [Simulating random communities](#simulating-random-communities)
   - [Effect of background density](#effect-of-background-density)
   - [Effect of proportion arguments](#effect-of-proportion-arguments)
 - [Simulating nested communities](#simulating-nested-communities)
@@ -13,11 +13,11 @@
   - [Effect of bias argument](#effect-of-bias-argument)
 - [Simulating niche conservatism in
   communities](#simulating-niche-conservatism-in-communities)
-  - [Effect of background density](#effect-of-background-density)
-  - [Effect of proportion arguments](#effect-of-proportion-arguments)
+  - [Effect of background density](#effect-of-background-density-1)
+  - [Effect of proportion arguments](#effect-of-proportion-arguments-1)
 - [Predictions for communities](#predictions-for-communities)
-  - [Predict to data frames](#predictions-to-data-frames)
-  - [Predict to SpatRaster](#predictions-to-spatraster)
+  - [Predict to data frames](#predict-to-data-frames)
+  - [Predict to SpatRaster](#predict-to-spatraster)
   - [Truncating predictions](#truncating-predictions)
   - [Simple community outcomes](#simple-community-outcomes)
 - [Save and import](#save-and-import)
@@ -48,6 +48,10 @@ The main functions that automate community simulations in `nicheR` are:
   generates a set of ellipses in the environmental space provided aiming
   for a set of ellipses that are similar to the reference niche. A
   scenario of niche conservatism.
+
+For the ideas behind ellipsoid niches and their predictions, see the
+vignette [Concepts behind
+nicheR](https://castanedam.github.io/nicheR/articles/concepts.html).
 
   
 
@@ -87,9 +91,13 @@ The lines of code below help us load the data to run our example
 community simulations. The data are included in the `nicheR` package and
 consist of an `nicheR_ellipsoid` object with a reference niche defined
 by two environmental variables (bio1 and bio12) and these environmental
-variables for North America to represent the background for our
-simulations. For details on how to create the reference niche, see the
-vignette [1. Build
+variables for part of the Americas to represent the background for our
+simulations. The reference niche was built with `cl = 0.99` instead of
+the default 0.95, so its boundary reaches the ranges it was built from
+(see [The niche as an
+ellipsoid](https://castanedam.github.io/nicheR/articles/concepts.html#the-niche-as-an-ellipsoid)).
+For details on how to create the reference niche, see the vignette [1.
+Build
 ellipsoid](https://castanedam.github.io/nicheR/articles/creating_ellipsoid_based_niches.html).
 
 ``` r
@@ -212,16 +220,17 @@ The
 function helps to create a community of species with niches that are
 randomly distributed in the environmental space. The size and shape of
 these niches are constrained by the reference niche but they vary. Below
-we show an general example of how to use this function.
+we show a general example of how to use this function.
 
 ``` r
 
 # Simulating the community
 rand_comm <- random_ellipses(object = ref_ellipse,
                              background = back_data[, vars],
-                             n = 20)  # number of species in the community
+                             n = 20,  # number of species in the community
+                             seed = 1)  # to get the same community every time
 
-# check the a few details from the generated community
+# check a few details from the generated community
 names(rand_comm)  # elements in the community object
 #> [1] "details"           "reference"         "ellipse_community"
 
@@ -301,12 +310,14 @@ the distribution of ellipses.
 
 # Simulating the community with the full background
 rand_comm_full <- random_ellipses(object = ref_ellipse,
-                                  background = back_data[, vars], n = 25)
+                                  background = back_data[, vars], n = 25,
+                                  seed = 1)
 
 # Simulating the community with a thinned background
 rand_comm_thin <- random_ellipses(object = ref_ellipse,
                                   background = back_data[, vars], n = 25,
-                                  thin_background = TRUE, resolution = 20)
+                                  thin_background = TRUE, resolution = 20,
+                                  seed = 1)
 ```
 
   
@@ -382,28 +393,28 @@ rand_comm1 <- random_ellipses(object = ref_ellipse,
                               background = back_data[, vars], n = 25,
                               thin_background = TRUE, resolution = 20,
                               smallest_proportion = 0.1,
-                              largest_proportion = 0.5)
+                              largest_proportion = 0.5, seed = 1)
 
 # Community with both arguments large
 rand_comm2 <- random_ellipses(object = ref_ellipse,
                               background = back_data[, vars], n = 25,
                               thin_background = TRUE, resolution = 20,
                               smallest_proportion = 0.7,
-                              largest_proportion = 1.5)
+                              largest_proportion = 1.5, seed = 1)
 
 # Community with smallest_proportion large and largest_proportion small
 rand_comm3 <- random_ellipses(object = ref_ellipse,
                               background = back_data[, vars], n = 25,
                               thin_background = TRUE, resolution = 20,
                               smallest_proportion = 0.5,
-                              largest_proportion = 0.7)
+                              largest_proportion = 0.7, seed = 1)
 
 # Community with smallest_proportion small and largest_proportion large
 rand_comm4 <- random_ellipses(object = ref_ellipse,
                               background = back_data[, vars], n = 25,
                               thin_background = TRUE, resolution = 20,
                               smallest_proportion = 0.1,
-                              largest_proportion = 1.5)
+                              largest_proportion = 1.5, seed = 1)
 ```
 
   
@@ -471,7 +482,7 @@ The
 [`nested_ellipses()`](https://castanedam.github.io/nicheR/reference/nested_ellipses.md)
 function helps to create a community of species with niches that are
 nested in the environmental space. The size and shape of these niches
-are constrained by the reference niche but they vary. Below we show an
+are constrained by the reference niche but they vary. Below we show a
 general example of how to use this function.
 
 ``` r
@@ -479,7 +490,7 @@ general example of how to use this function.
 # Simulating the community
 nest_comm <- nested_ellipses(object = ref_ellipse, n = 20)
 
-# check the a few details from the generated community
+# check a few details from the generated community
 print(nest_comm)  # a summary of the elements in the community object
 #> nicheR Community Object
 #> -----------------------
@@ -562,7 +573,7 @@ nest_comm_small <- nested_ellipses(object = ref_ellipse, n = 20,
 nest_comm_large <- nested_ellipses(object = ref_ellipse, n = 20,
                                    smallest_proportion = 0.6)
 
-# Lets check the volume stats for the communities for comparison
+# Let's check the volume stats for the communities for comparison
 ## Communities with small smallest_proportion
 mean(sapply(nest_comm_small$ellipse_community, function(x) x$volume))
 #> [1] 2989.646
@@ -629,7 +640,7 @@ nest_comm_small_bias <- nested_ellipses(object = ref_ellipse, n = 20,
 nest_comm_large_bias <- nested_ellipses(object = ref_ellipse, n = 20,
                                         smallest_proportion = 0.1, bias = 2)
 
-# Lets check the volume stats for the communities for comparison
+# Let's check the volume stats for the communities for comparison
 ## Community with bias towards the border
 mean(sapply(nest_comm_small_bias$ellipse_community, function(x) x$volume))
 #> [1] 5725.061
@@ -678,20 +689,20 @@ helps you explore your questions.
 
 ## Simulating niche conservatism in communities
 
-The function `conserved_ellipses` creates a ellipses based on a
-reference ellipse aiming for a set of results that are similar to the
-reference. To do that centroids for the new ellipses are sampled from a
-background with a bias towards the centroid of the reference ellipse. A
-general example of how to use this function is shown below.
+The function `conserved_ellipses` creates ellipses based on a reference
+ellipse aiming for a set of results that are similar to the reference.
+To do that centroids for the new ellipses are sampled from a background
+with a bias towards the centroid of the reference ellipse. A general
+example of how to use this function is shown below.
 
 ``` r
 
 # Simulating the community
 cons_comm <- conserved_ellipses(object = ref_ellipse,
                                 background = back_data[, vars],
-                                n = 20)
+                                n = 20, seed = 1)
 
-# check the a few details from the generated community
+# check a few details from the generated community
 print(cons_comm)  # a summary of the elements in the community object
 #> nicheR Community Object
 #> -----------------------
@@ -726,7 +737,7 @@ The plot below shows the generated community.
 
 ``` r
 
-# Plotting the community withe the background
+# Plotting the community with the background
 par(mar = mars)  # adjust margins for better visualization
 
 plot_community(cons_comm, background = back_data[, vars],
@@ -773,12 +784,14 @@ the effect of uneven point density.
 
 # Simulating the community with the full background
 cons_comm_full <- conserved_ellipses(object = ref_ellipse,
-                                     background = back_data[, vars], n = 20)
+                                     background = back_data[, vars], n = 20,
+                                     seed = 1)
 
 # Simulating the community with a thinned background
 cons_comm_thin <- conserved_ellipses(object = ref_ellipse,
                                      background = back_data[, vars], n = 20,
-                                     thin_background = TRUE, resolution = 10)
+                                     thin_background = TRUE, resolution = 10,
+                                     seed = 1)
 ```
 
   
@@ -841,14 +854,14 @@ cons_comm1 <- conserved_ellipses(object = ref_ellipse,
                                  background = back_data[, vars], n = 20,
                                  thin_background = TRUE, resolution = 10,
                                  smallest_proportion = 0.1,
-                                 largest_proportion = 0.5)
+                                 largest_proportion = 0.5, seed = 1)
 
 # Community with smallest_proportion small and largest_proportion large
 cons_comm2 <- conserved_ellipses(object = ref_ellipse,
                                  background = back_data[, vars], n = 20,
                                  thin_background = TRUE, resolution = 10,
                                  smallest_proportion = 0.1,
-                                 largest_proportion = 1.5)
+                                 largest_proportion = 1.5, seed = 1)
 ```
 
   
@@ -966,7 +979,7 @@ maha_cons_pred[1:5, 1:5]
 #> 4 18.01018    734 44.46696 121.2863 65.50442
 #> 5 18.14458    748 42.60751 116.1174 62.75064
 
-# Check suiatbility predictions
+# Check suitability predictions
 suit_cons_pred[1:5, 1:5]
 #>      bio_1 bio_12        ell_1        ell_2        ell_3
 #> 1 18.16097    680 8.582898e-10 7.685140e-27 1.885240e-15
@@ -1054,7 +1067,7 @@ of ecological niche.
 
 ### Predict to SpatRaster
 
-Now, let’s predict suing `SpatRaster` objects as `newdata`. The
+Now, let’s predict using `SpatRaster` objects as `newdata`. The
 important implication of this is that it allows us to see geographic
 representations of our predictions. The geographic patterns of our
 predictions are relevant for questions about species geographic
@@ -1097,7 +1110,7 @@ maha_cons_predr
 #> min values  :           0,           0,           0,           0,          0,           0, ...
 #> max values  : 2254.286948, 1277.836955, 1564.943597, 4586.265222, 727.939501, 1636.541545, ...
 
-# Check suiatbility predictions
+# Check suitability predictions
 suit_cons_predr
 #> class       : SpatRaster
 #> size        : 150, 240, 20  (nrow, ncol, nlyr)
@@ -1305,7 +1318,7 @@ environmental and geographic space.
 
 ### Simple community outcomes
 
-He have shown examples for a couple of the ellipses generated, but this
+We have shown examples for a couple of the ellipses generated, but this
 can be done for all the ones in the community. Once all the elements in
 the community are considered, interesting community level metrics and
 indices can be explored. Using the binary results obtained from the

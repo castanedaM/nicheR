@@ -1,25 +1,25 @@
-# Sample occurrence data from a bias-weighted prediction surface
+# Sample data points from a bias-weighted prediction surface
 
-Samples `n_occ` virtual occurrence points using the bias-weighted
-prediction values directly as sampling probabilities. Unlike
+Samples `n` virtual data points using the bias-weighted prediction
+values directly as sampling probabilities. Unlike
 [`sample_data()`](https://castanedam.github.io/nicheR/reference/sample_data.md),
-there is no sampling strategy argument — the prediction layer values
+there is no sampling strategy argument. The prediction layer values
 themselves define where points are drawn from, making this function
-suited for simulating realistically biased occurrence records.
+suited for simulating realistically biased data points.
 
 ## Usage
 
 ``` r
-sample_biased_data(n_occ, prediction, prediction_layer = NULL,
-                          sampling_mask = NULL, seed = 1, verbose = TRUE,
-                          strict = NULL)
+sample_biased_data(n, prediction, prediction_layer = NULL,
+                          sampling_mask = NULL, seed = NULL, verbose = TRUE,
+                          strict = NULL, replace = FALSE)
 ```
 
 ## Arguments
 
-- n_occ:
+- n:
 
-  Integer. Number of occurrence points to sample.
+  Integer. Number of data points to sample.
 
 - prediction:
 
@@ -34,11 +34,14 @@ sample_biased_data(n_occ, prediction, prediction_layer = NULL,
 - sampling_mask:
 
   A `SpatRaster` or `SpatVector` used to restrict sampling to a
-  geographic area. Only supported when `prediction` is a `SpatRaster`.
+  geographic area. With a `SpatRaster`, cells that are `NA`, 0, or
+  `FALSE` are left out. Only supported when `prediction` is a
+  `SpatRaster`.
 
 - seed:
 
-  Integer. Random seed for reproducibility. Default is `1`.
+  Integer or `NULL`. Random seed. With `NULL` (default), every run gives
+  different results. Set a number to get the same results again.
 
 - verbose:
 
@@ -50,11 +53,17 @@ sample_biased_data(n_occ, prediction, prediction_layer = NULL,
   before sampling. If `NULL` (default), auto-detected from the layer
   name and the proportion of zeros and `NA`s in the prediction values.
 
+- replace:
+
+  Logical. If `FALSE` (default), a cell or row can be drawn only once.
+  If `TRUE`, it can be drawn more than once, and `n` can be larger than
+  the number of cells or rows.
+
 ## Value
 
-A data frame of sampled occurrence points with the same columns as the
-input `prediction` (minus the internal `pred` column). If `prediction`
-is a `SpatRaster`, the output includes `x` and `y` coordinate columns.
+A data frame with one row per data point. If `prediction` is a table, it
+has the same columns as the table. If it is a `SpatRaster`, it has the
+coordinates `x` and `y`, and the value of the layer used.
 
 ## Details
 
@@ -84,19 +93,19 @@ for generating the bias-weighted prediction surface used as input here.
 biased_pred <- terra::rast(system.file("extdata/applied_bias_rast.tif",
                                      package = "nicheR"))
 
-# Sample points form bias surface (not probability surface)
-occ_biased <- sample_biased_data(n_occ = 100,
+# Sample points from bias surface (not probability surface)
+pts_biased <- sample_biased_data(n = 100,
                                  prediction = biased_pred,
-                                 prediction_layer = "suitability_biased_direct")
+                                 prediction_layer = "suitability_centroid_biased")
 #> Starting: sample_biased_data()
 #> Done: sampled 100 points from biased prediction layer
 
-head(occ_biased)
-#>               x         y suitability_biased_direct
-#> 30419 -70.25000  8.916667                0.24892101
-#> 12972 -98.08333 20.916667                0.18772951
-#> 26003 -86.25000 11.916667                0.10474110
-#> 14818 -70.41667 19.750000                0.01907690
-#> 12489 -98.58333 21.250000                0.27995270
-#> 14063 -76.25000 20.250000                0.02141882
+head(pts_biased)
+#>               x         y suitability_centroid_biased
+#> 19012 -91.41667 16.750000                  0.06260554
+#> 22869 -88.58333 14.083333                  0.27235219
+#> 18482 -99.75000 17.083333                  0.15133646
+#> 34307 -62.25000  6.250000                  0.20623276
+#> 16106 -95.75000 18.750000                  0.10646901
+#> 34550 -61.75000  6.083333                  0.25604942
 ```

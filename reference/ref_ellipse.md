@@ -1,8 +1,9 @@
-# Reference ellipse for virtual community examples
+# Reference ellipse for examples
 
 A pre-calculated `nicheR_ellipsoid` object representing a hypothetical
 species niche based on Annual Mean Temperature (bio_1) and Annual
-Precipitation (bio_12).
+Precipitation (bio_12). It is the example niche used across the
+vignettes and help pages.
 
 ## Usage
 
@@ -12,8 +13,13 @@ ref_ellipse
 
 ## Format
 
-An object of class `nicheR_ellipsoid` (which is a `list`) with 13
+An object of class `nicheR_ellipsoid` (which is a `list`) with 15
 elements:
+
+- ranges:
+
+  Matrix. The minimum and maximum of each variable used to build the
+  niche.
 
 - dimensions:
 
@@ -45,7 +51,7 @@ elements:
 
 - cl:
 
-  Numeric. Confidence level used (e.g., 0.99).
+  Numeric. Confidence level used, 0.99.
 
 - chi2_cutoff:
 
@@ -65,17 +71,26 @@ elements:
 
 - cov_limits:
 
-  List. Axis-aligned minimum and maximum limits.
+  Data frame. Minimum and maximum covariance allowed for each pair of
+  variables.
+
+- cov_limits_remaining:
+
+  Data frame. Covariance limits still available after the covariance was
+  updated.
 
 ## Details
 
-This object serves as a template for testing community simulation
-functions like
-[`conserved_ellipses`](https://castanedam.github.io/nicheR/reference/conserved_ellipses.md).
-It was generated using
+This object was generated using
 [`build_ellipsoid`](https://castanedam.github.io/nicheR/reference/build_ellipsoid.md)
-with a centroid at (23.75, 1750) and specific covariance structures to
-reflect a typical temperature-precipitation relationship.
+with `cl = 0.99` instead of the default 0.95, so its boundary reaches
+the ranges it was built from. The ranges were 20 to 27 for Annual Mean
+Temperature and 1000 to 2500 for Annual Precipitation, which places the
+centroid at (23.5, 1750). A covariance of -100 between the two variables
+was then set with
+[`update_ellipsoid_covariance`](https://castanedam.github.io/nicheR/reference/update_ellipsoid_covariance.md).
+It also serves as the template for community simulation functions like
+[`conserved_ellipses`](https://castanedam.github.io/nicheR/reference/conserved_ellipses.md).
 
 ## Examples
 

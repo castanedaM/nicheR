@@ -1,14 +1,16 @@
 pandoc: 3.8.3
-pkgdown: 2.2.0
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   bias: bias.html
+  concepts: concepts.html
   creating_ellipsoid_based_niches: creating_ellipsoid_based_niches.html
-  generating_occurrence: generating_occurrence.html
+  generating_data: generating_data.html
   plotting_vignette: plotting_vignette.html
   predict: predict.html
+  shiny_app_vignette: shiny_app_vignette.html
   virtual_communities: virtual_communities.html
-last_built: 2026-06-19T15:33Z
+last_built: 2026-12-21T19:46Z
 urls:
   reference: https://castanedam.github.io/nicheR/reference
   article: https://castanedam.github.io/nicheR/articles

@@ -1,18 +1,17 @@
 # Prepare sampling bias surfaces
 
 Standardizes and combines one or more bias layers into a composite bias
-surface for use in biased occurrence sampling. Each layer is min-max
-normalized to `[0, 1]` and assigned a directional effect (`"direct"` or
-`"inverse"`) before being multiplied together into a single composite
-surface.
+surface for use in biased sampling. Each layer is min-max normalized to
+`[0, 1]` and assigned a directional effect (`"direct"` or `"inverse"`)
+before being multiplied together into a single composite surface.
 
 ## Usage
 
 ``` r
-prepare_bias(bias_surface, effect_direction = c("direct", "inverse"),
+prepare_bias(bias_surface, effect_direction = "direct",
                     template_layer = NULL, include_composite = TRUE,
                     include_processed_layers = FALSE, mask_na = FALSE,
-                    verbose = TRUE)
+                    floor = NULL, verbose = TRUE)
 ```
 
 ## Arguments
@@ -25,7 +24,7 @@ prepare_bias(bias_surface, effect_direction = c("direct", "inverse"),
 - effect_direction:
 
   Character vector. Direction of effect for each bias layer. Each
-  element must be `"direct"` (higher values increase sampling
+  element must be `"direct"` (default, higher values increase sampling
   probability) or `"inverse"` (higher values decrease sampling
   probability). Length 1 recycles to all layers. Must otherwise match
   the number of bias layers.
@@ -49,10 +48,17 @@ prepare_bias(bias_surface, effect_direction = c("direct", "inverse"),
 - mask_na:
 
   Logical. Controls how `NA` values are handled when combining layers.
-  If `TRUE`, uses the intersection of layer extents — any pixel with an
+  If `TRUE`, uses the intersection of layer extents: any pixel with an
   `NA` in any layer becomes `NA` in the composite. If `FALSE` (default),
   uses the union of extents and ignores `NA`s where other layers have
   valid values.
+
+- floor:
+
+  Optional numeric. Lowest value allowed in the composite bias surface.
+  Cells below it are raised to it, so no cell is left with a weight of
+  zero. If `NULL` (default), the composite is left as computed. Only
+  used when `include_composite = TRUE`.
 
 - verbose:
 
@@ -64,7 +70,7 @@ A named list with some or all of the following elements depending on the
 `include_composite` and `include_processed_layers` arguments:
 
 - `composite_surface`: A `SpatRaster` with the combined bias surface,
-  named `"standarized_composite_bias_surface"`.
+  named `"standardized_composite_bias_surface"`.
 
 - `processed_layers`: A multi-layer `SpatRaster` with the standardized
   and direction-transformed individual layers.
@@ -83,6 +89,12 @@ Each bias layer is processed as follows:
 3.  Transformed by direction: `"direct"` layers are kept as-is;
     `"inverse"` layers are replaced by \\1 - x\\.
 
+A layer with the same value everywhere can't be standardized. If the
+value is in `[0, 1]` it is used as it is, and if not it is changed to 1.
+The direction is applied after that, so `"inverse"` gives \\1 - x\\. The
+function gives a warning with the value used, since a 0 takes the
+composite to 0.
+
 The composite surface is the product of all transformed layers. If only
 one layer is provided, it is returned as-is.
 
@@ -94,7 +106,7 @@ the function defaults to `include_composite = TRUE` with a warning.
 [`apply_bias`](https://castanedam.github.io/nicheR/reference/apply_bias.md)
 to apply the prepared bias surface to a suitability prediction,
 [`sample_biased_data`](https://castanedam.github.io/nicheR/reference/sample_biased_data.md)
-to sample occurrences from the resulting bias-weighted surface.
+to sample data points from the resulting bias-weighted surface.
 
 ## Examples
 
@@ -112,8 +124,8 @@ bias_single <- prepare_bias(bias_surface = bias_rast[[1]],
 #> Step: splitting SpatRaster into layers...
 #> Step: bias_surface is a SpatRaster. Using first layer as template surface...
 #> Step: mask_na = FALSE. Expanding template to union extent (keeping finest resolution).
-#> Step: standarizing (min/max) and applying direction of effect to 1 bias layer/s...
-#> Step: building standarized (min/max) directional composite bias surface (mask_na = FALSE)...
+#> Step: standardizing (min/max) and applying direction of effect to 1 bias layer/s...
+#> Step: building standardized (min/max) directional composite bias surface (mask_na = FALSE)...
 #> Done: prepare_bias()
 bias_single$composite_surface
 #> class       : SpatRaster
@@ -123,9 +135,9 @@ bias_single$composite_surface
 #> coord. ref. : lon/lat WGS 84 (EPSG:4326)
 #> source(s)   : memory
 #> varname     : ma_biases
-#> name        : standarized_composite_bias_surface
-#> min value   :                                  0
-#> max value   :                                  1
+#> name        : standardized_composite_bias_surface
+#> min value   :                                   0
+#> max value   :                                   1
 
 # Two layers: first direct, second inverse
 bias_two <- prepare_bias( bias_surface = bias_rast[[c(1, 2)]],
@@ -135,8 +147,8 @@ bias_two <- prepare_bias( bias_surface = bias_rast[[c(1, 2)]],
 #> Step: splitting SpatRaster into layers...
 #> Step: bias_surface is a SpatRaster. Using first layer as template surface...
 #> Step: mask_na = FALSE. Expanding template to union extent (keeping finest resolution).
-#> Step: standarizing (min/max) and applying direction of effect to 2 bias layer/s...
-#> Step: building standarized (min/max) directional composite bias surface (mask_na = FALSE)...
+#> Step: standardizing (min/max) and applying direction of effect to 2 bias layer/s...
+#> Step: building standardized (min/max) directional composite bias surface (mask_na = FALSE)...
 #> Done: prepare_bias()
 
 bias_two$combination_formula

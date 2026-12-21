@@ -6,6 +6,7 @@ Internal helper to create a nicheR_ellipsoid object.
 
 ``` r
 new_nicheR_ellipsoid(
+  ranges,
   dimensions,
   var_names,
   centroid,
@@ -18,11 +19,16 @@ new_nicheR_ellipsoid(
   semi_axes_lengths,
   axes_coordinates,
   volume,
-  cov_limits
+  cov_limits,
+  cov_limits_remaining
 )
 ```
 
 ## Arguments
+
+- ranges:
+
+  user specified ranges
 
 - dimensions:
 
@@ -75,6 +81,10 @@ new_nicheR_ellipsoid(
 - cov_limits:
 
   Axis-aligned limits.
+
+- cov_limits_remaining:
+
+  remaining available limits for axis.
 
 ## Value
 

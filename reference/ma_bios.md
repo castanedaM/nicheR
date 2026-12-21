@@ -1,6 +1,7 @@
 # Bioclimatic variables for part of the Americas
 
-A `SpatRaster` containing 8 bioclimatic variables representing
+A `SpatRaster` containing 8 of the 19 WorldClim bioclimatic variables
+(four for temperature and four for precipitation), representing
 present-day climatic conditions for an area that covers parts of South
 and North America. Variables were obtained at a 10 arc-minute
 resolution. Sourced from WorldClim 2.1:
