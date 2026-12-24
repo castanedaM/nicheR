@@ -270,7 +270,6 @@ choosing one of four ways to supply your environmental data. Switching
 to a different input type later starts the session over. Once you have
 confirmed variables or built an ellipsoid, the app asks before doing
 so.</p>
-<!-- SCREENSHOT: Inputs tab, input type radio buttons -->
 <p><img src="figures/shiny_app_figures/shiny_02.png" align="center" height="100%" width="100%"></p>
 <p><strong>Background layers.</strong> Upload either one or more rasters
 (<code>.tif</code> or <code>.rds</code>, up to ten files) or a single
@@ -325,8 +324,10 @@ updates as you choose, before you confirm anything.</p>
 two to six, and type a name for each. Blank names default to
 <code>var1</code>, <code>var2</code>, and so on. Names can use letters,
 numbers, and underscores, and must start with a letter.</p>
-<!-- SCREENSHOT: variable selectors with three slots, one unchecked -->
 <p><img src="figures/shiny_app_figures/shiny_03.png" align="center" height="100%" width="100%"></p>
+<p>In virtual mode you name the variables instead, and the G-space tab
+says that maps are not available.</p>
+<p><img src="figures/shiny_app_figures/shiny_20.png" align="center" height="100%" width="100%"></p>
 <p>Click <strong>Confirm</strong> to lock in the selection. The box
 collapses to a summary with an <strong>Edit variables</strong> link. If
 you have not built an ellipsoid yet, editing simply reopens the
@@ -367,9 +368,7 @@ deviation compares to the one you typed.</p>
 to the resulting ellipsoid, is discussed in the <a href="https://castanedam.github.io/nicheR/articles/creating_ellipsoid_based_niches.html">Building
 ellipsoids</a> vignette.</p>
 </blockquote>
-<!-- SCREENSHOT (retake): From Stats panel with three variables, showing the
-Ellipsoid confidence level box above the range methods -->
-<p><img src="figures/shiny_app_figures/shiny_05.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_04.png" align="center" height="100%" width="100%"></p>
 <p>The range lines on the plot follow whatever you type, so you can
 preview a range before committing to it. Once an ellipsoid exists, the
 lines show the ranges it was built from and stay there, even if you move
@@ -388,8 +387,6 @@ higher value draws a larger ellipsoid around the same centroid. It stays
 editable after the ellipsoid is built and applies right away. This is a
 different number from the confidence level in From Stats, which only
 sets how wide the ranges are.</p>
-<!-- SCREENSHOT (retake): Ranges box after Initialize Ellipsoid, showing the
-read-only range table -->
 <p><img src="figures/shiny_app_figures/shiny_06.png" align="center" height="100%" width="100%"></p>
 </div>
 <div class="section level3">
@@ -407,7 +404,6 @@ available to the others. If a combination would be invalid the app shows
 an error and leaves the value unchanged. The rotate icon beside each
 slider resets that pair to zero, and <strong>Reset all to zero</strong>
 returns to the axis-aligned form.</p>
-<!-- SCREENSHOT: covariance sliders for a three-variable ellipsoid -->
 <p><img src="figures/shiny_app_figures/shiny_07.png" align="center" height="100%" width="100%"></p>
 <p>Click <strong>Set Covariances</strong> when you are satisfied. The
 section collapses, and <strong>Edit covariances</strong> reopens it.</p>
@@ -425,12 +421,12 @@ overlap.</p>
 without changing its shape, size, or orientation. Use it to ask what
 happens if a species occupies the same breadth of conditions centered
 somewhere else. This is <code><a href="../reference/update_ellipsoid_centroid.html">update_ellipsoid_centroid()</a></code>.</p>
-<p><strong>Reset all</strong> returns the centroid to where this
-ellipsoid started. For a copy, that is the centroid of the ellipsoid it
-was copied from. For an ellipsoid built from its own ranges, it is the
-center of those ranges.</p>
-<!-- SCREENSHOT: centroid sliders with one shifted -->
+<p><strong>Reset to original</strong> returns the centroid to where this
+ellipsoid started. For a copy, the button is named after the ellipsoid
+it was copied from and goes back to its centroid. For an ellipsoid built
+from its own ranges, it is the center of those ranges.</p>
 <p><img src="figures/shiny_app_figures/shiny_08.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_09.png" align="center" height="100%" width="100%"></p>
 </div>
 <div class="section level3">
 <h3 id="the-ellipsoid-library">The ellipsoid library<a class="anchor" aria-label="anchor" href="#the-ellipsoid-library"></a>
@@ -439,9 +435,7 @@ center of those ranges.</p>
 at the top is the <strong>working</strong> ellipsoid, the one the plots
 and every later tab use. Its label shows whether you are editing or
 viewing it.</p>
-<!-- SCREENSHOT (retake): ellipsoid library with three saved versions, showing
-the five row actions and Create new ellipsoid at the bottom -->
-<p><img src="figures/shiny_app_figures/shiny_09.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_10.png" align="center" height="100%" width="100%"></p>
 <p>Each saved row has five actions:</p>
 <ul>
 <li>
@@ -509,13 +503,12 @@ ellipsoid exists it switches to the suitable area. The
 <strong>Show</strong> control lets you move between the two.</p>
 <p><strong>Combined</strong> places an E-space panel beside a G-space
 panel.</p>
-<!-- SCREENSHOT: E-space pairs view with an ellipsoid -->
-<p><img src="figures/shiny_app_figures/shiny_10.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_05.png" align="center" height="100%" width="100%"></p>
 <p>Every plot has an <strong>Advanced Plot Settings</strong> panel below
 it controlling point shapes, sizes, and colors, and an <strong>Export
 figure</strong> button that writes PNG, PDF, or SVG at a size you
 specify. The default is a 166 x 166 mm full-page publication figure.</p>
-<p><img src="figures/shiny_app_figures/shiny_11.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_14.png" align="center" height="100%" width="100%"></p>
 <blockquote>
 <p>The exported figures are produced by the same base R plotting
 functions you would call yourself. If you need a layout the app does not
@@ -531,8 +524,7 @@ vignette covers the full set of arguments.</p>
 </h2>
 <p>Prediction projects a saved ellipsoid onto your background data to
 produce suitability surfaces.</p>
-<!-- SCREENSHOT (retake): Predict controls -->
-<p><img src="figures/shiny_app_figures/shiny_12.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_11.png" align="center" height="100%" width="100%"></p>
 <p><strong>Ellipsoid Version</strong> chooses what to predict. Pick
 <strong>All versions</strong> to predict every saved ellipsoid in one
 pass, or a specific one. Choosing a specific version also loads it into
@@ -583,8 +575,6 @@ whether to add the environmental variables, and the format: a raster
 (<code>.tif</code>) or a table (<code>.csv</code>) with the
 <code>x</code> and <code>y</code> coordinates. Only layers from the last
 prediction are listed.</p>
-<!-- SCREENSHOT (retake): Predict library with the download icon -->
-<p><img src="figures/shiny_app_figures/shiny_13.png" align="center" height="100%" width="100%"></p>
 <div class="section level3">
 <h3 id="the-predict-plots">The Predict plots<a class="anchor" aria-label="anchor" href="#the-predict-plots"></a>
 </h3>
@@ -604,10 +594,8 @@ column, so the E-space column keeps its width no matter how many maps
 you show.</p>
 <p>Continuous layers use a viridis palette by default, changeable and
 reversible in the settings panel.</p>
-<!-- SCREENSHOT: -->
-<p><img src="figures/shiny_app_figures/shiny_14.png" align="center" height="100%" width="100%"></p>
-<!-- SCREENSHOT: -->
-<p><img src="figures/shiny_app_figures/shiny_15.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_12.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_13.png" align="center" height="100%" width="100%"></p>
 <p>The library on this tab is view-only. Editing happens on the Build
 tab.</p>
 <p><br></p>
@@ -622,9 +610,7 @@ species can live, and the two are kept separate throughout. This whole
 step is optional: <strong>Skip bias</strong> at the top moves straight
 to Generate, and data points will be sampled from the unbiased
 prediction.</p>
-<!-- SCREENSHOT (retake): Bias controls, with Add new bias layer and the download
-icon in the library -->
-<p><img src="figures/shiny_app_figures/shiny_16.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_15.png" align="center" height="100%" width="100%"></p>
 <p><strong>Upload</strong> one or more rasters representing sampling
 effort: road density, distance to water, urbanization, collector
 coverage, anything that stands in for detection probability. With the
@@ -653,10 +639,12 @@ layer they are outside the niche, so they get a weight of 0. In a layer
 that is not truncated they are only very far from the centroid, so they
 are treated like any other cell. <strong>All prediction layers</strong>
 applies the bias to every layer <code><a href="../reference/predict.html">predict()</a></code> produced for that
-ellipsoid. Combinations that already exist are skipped, so you can keep
-adding without losing what is applied. Note that once bias has been
-applied the result is no longer a probability, which is why step 4
-samples biased layers with a different function.</p>
+ellipsoid. Each prediction layer and sampling option gives one biased
+layer, so you can keep adding without losing what is applied. Applying
+the same one again with a different <strong>Change zeros to NA</strong>
+choice replaces it, and removes the point sets that came from it. Note
+that once bias has been applied the result is no longer a probability,
+which is why step 4 samples biased layers with a different function.</p>
 <p>After the first application the Apply box collapses to a summary. To
 bias another layer or another ellipsoid, click <strong>Add new bias
 layer</strong> at the bottom of the ellipsoid library, which reopens the
@@ -688,8 +676,7 @@ unbiased prediction beside every biased version of that layer, so the
 effect of the bias is visible directly. Pick the prediction layer to
 compare from the dropdown above the maps. Applying bias jumps you to
 that tab automatically.</p>
-<!-- SCREENSHOT: -->
-<p><img src="figures/shiny_app_figures/shiny_17.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_16.png" align="center" height="100%" width="100%"></p>
 <p><br></p>
 </div>
 </div>
@@ -728,7 +715,7 @@ in each case.</p>
 </tr>
 </tbody>
 </table>
-<!-- SCREENSHOT (retake): Generate controls, with the unbiased and biased surface columns --><p><img src="figures/shiny_app_figures/shiny_18.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_17.png" align="center" height="100%" width="100%"></p>
 <p><br></p>
 <div class="section level3">
 <h3 id="sampling-from-a-prediction">Sampling from a prediction<a class="anchor" aria-label="anchor" href="#sampling-from-a-prediction"></a>
@@ -807,6 +794,7 @@ so they only appear when truncation is on.</p>
 Environmental space plots work as usual; geographic plots are
 unavailable, and the app tells you so rather than drawing an empty
 map.</p>
+<p><img src="figures/shiny_app_figures/shiny_21.png" align="center" height="100%" width="100%"></p>
 </div>
 <div class="section level3">
 <h3 id="point-sets">Point sets<a class="anchor" aria-label="anchor" href="#point-sets"></a>
@@ -835,7 +823,7 @@ identify the set: <code>ell_id</code>, <code>ell_name</code>,
 <code>sampling</code>, followed by <code>strict</code> and
 <code>replace</code> for sets drawn from a surface or
 <code>truncate</code> for virtual sets.</p>
-<!-- SCREENSHOT (retake): Point sets panel with the new set labels -->
+<p><img src="figures/shiny_app_figures/shiny_18.png" align="center" height="100%" width="100%"></p>
 <p><img src="figures/shiny_app_figures/shiny_19.png" align="center" height="100%" width="100%"></p>
 <p><br></p>
 </div>
@@ -876,8 +864,7 @@ get the HTML with the results and figures.</p>
 <p>The report follows the same four steps as the app. Each section lists
 the parameters you used, the objects that resulted, and the code that
 would produce them from the console.</p>
-<!-- SCREENSHOT: -->
-<p><img src="figures/shiny_app_figures/shiny_20.png" align="center" height="100%" width="100%"></p>
+<p><img src="figures/shiny_app_figures/shiny_22.png" align="center" height="100%" width="100%"></p>
 <p><br></p>
 <div class="section level3">
 <h3 id="what-the-report-contains-depends-on-your-path">What the report contains depends on your path<a class="anchor" aria-label="anchor" href="#what-the-report-contains-depends-on-your-path"></a>

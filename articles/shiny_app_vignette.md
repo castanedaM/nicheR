@@ -170,6 +170,11 @@ must start with a letter.
 
 ![](figures/shiny_app_figures/shiny_03.png)
 
+In virtual mode you name the variables instead, and the G-space tab says
+that maps are not available.
+
+![](figures/shiny_app_figures/shiny_20.png)
+
 Click **Confirm** to lock in the selection. The box collapses to a
 summary with an **Edit variables** link. If you have not built an
 ellipsoid yet, editing simply reopens the selectors. If you have, the
@@ -215,7 +220,7 @@ typed.
 > ellipsoids](https://castanedam.github.io/nicheR/articles/creating_ellipsoid_based_niches.html)
 > vignette.
 
-![](figures/shiny_app_figures/shiny_05.png)
+![](figures/shiny_app_figures/shiny_04.png)
 
 The range lines on the plot follow whatever you type, so you can preview
 a range before committing to it. Once an ellipsoid exists, the lines
@@ -274,11 +279,14 @@ happens if a species occupies the same breadth of conditions centered
 somewhere else. This is
 [`update_ellipsoid_centroid()`](https://castanedam.github.io/nicheR/reference/update_ellipsoid_centroid.md).
 
-**Reset all** returns the centroid to where this ellipsoid started. For
-a copy, that is the centroid of the ellipsoid it was copied from. For an
-ellipsoid built from its own ranges, it is the center of those ranges.
+**Reset to original** returns the centroid to where this ellipsoid
+started. For a copy, the button is named after the ellipsoid it was
+copied from and goes back to its centroid. For an ellipsoid built from
+its own ranges, it is the center of those ranges.
 
 ![](figures/shiny_app_figures/shiny_08.png)
+
+![](figures/shiny_app_figures/shiny_09.png)
 
 ### The ellipsoid library
 
@@ -286,7 +294,7 @@ The library lists every version you have saved. The highlighted row at
 the top is the **working** ellipsoid, the one the plots and every later
 tab use. Its label shows whether you are editing or viewing it.
 
-![](figures/shiny_app_figures/shiny_09.png)
+![](figures/shiny_app_figures/shiny_10.png)
 
 Each saved row has five actions:
 
@@ -353,14 +361,14 @@ between the two.
 
 **Combined** places an E-space panel beside a G-space panel.
 
-![](figures/shiny_app_figures/shiny_10.png)
+![](figures/shiny_app_figures/shiny_05.png)
 
 Every plot has an **Advanced Plot Settings** panel below it controlling
 point shapes, sizes, and colors, and an **Export figure** button that
 writes PNG, PDF, or SVG at a size you specify. The default is a 166 x
 166 mm full-page publication figure.
 
-![](figures/shiny_app_figures/shiny_11.png)
+![](figures/shiny_app_figures/shiny_14.png)
 
 > The exported figures are produced by the same base R plotting
 > functions you would call yourself. If you need a layout the app does
@@ -377,7 +385,7 @@ Click **Continue** to move to Prediction.
 Prediction projects a saved ellipsoid onto your background data to
 produce suitability surfaces.
 
-![](figures/shiny_app_figures/shiny_12.png)
+![](figures/shiny_app_figures/shiny_11.png)
 
 **Ellipsoid Version** chooses what to predict. Pick **All versions** to
 predict every saved ellipsoid in one pass, or a specific one. Choosing a
@@ -430,8 +438,6 @@ the environmental variables, and the format: a raster (`.tif`) or a
 table (`.csv`) with the `x` and `y` coordinates. Only layers from the
 last prediction are listed.
 
-![](figures/shiny_app_figures/shiny_13.png)
-
 ### The Predict plots
 
 **E-space** works like the Build tab, with an added overlay selector
@@ -452,9 +458,9 @@ E-space column keeps its width no matter how many maps you show.
 Continuous layers use a viridis palette by default, changeable and
 reversible in the settings panel.
 
-![](figures/shiny_app_figures/shiny_14.png)
+![](figures/shiny_app_figures/shiny_12.png)
 
-![](figures/shiny_app_figures/shiny_15.png)
+![](figures/shiny_app_figures/shiny_13.png)
 
 The library on this tab is view-only. Editing happens on the Build tab.
 
@@ -468,7 +474,7 @@ live, and the two are kept separate throughout. This whole step is
 optional: **Skip bias** at the top moves straight to Generate, and data
 points will be sampled from the unbiased prediction.
 
-![](figures/shiny_app_figures/shiny_16.png)
+![](figures/shiny_app_figures/shiny_15.png)
 
 **Upload** one or more rasters representing sampling effort: road
 density, distance to water, urbanization, collector coverage, anything
@@ -499,10 +505,13 @@ that is not truncated they are only very far from the centroid, so they
 are treated like any other cell. **All prediction layers** applies the
 bias to every layer
 [`predict()`](https://castanedam.github.io/nicheR/reference/predict.md)
-produced for that ellipsoid. Combinations that already exist are
-skipped, so you can keep adding without losing what is applied. Note
-that once bias has been applied the result is no longer a probability,
-which is why step 4 samples biased layers with a different function.
+produced for that ellipsoid. Each prediction layer and sampling option
+gives one biased layer, so you can keep adding without losing what is
+applied. Applying the same one again with a different **Change zeros to
+NA** choice replaces it, and removes the point sets that came from it.
+Note that once bias has been applied the result is no longer a
+probability, which is why step 4 samples biased layers with a different
+function.
 
 After the first application the Apply box collapses to a summary. To
 bias another layer or another ellipsoid, click **Add new bias layer** at
@@ -535,7 +544,7 @@ of that layer, so the effect of the bias is visible directly. Pick the
 prediction layer to compare from the dropdown above the maps. Applying
 bias jumps you to that tab automatically.
 
-![](figures/shiny_app_figures/shiny_17.png)
+![](figures/shiny_app_figures/shiny_16.png)
 
   
 
@@ -551,7 +560,7 @@ case.
 | Prediction with bias applied | [`sample_biased_data()`](https://castanedam.github.io/nicheR/reference/sample_biased_data.md) | coordinates |
 | Virtual mode | [`virtual_data()`](https://castanedam.github.io/nicheR/reference/virtual_data.md) | environmental values only |
 
-![](figures/shiny_app_figures/shiny_18.png)
+![](figures/shiny_app_figures/shiny_17.png)
 
   
 
@@ -638,6 +647,8 @@ The result is a table of environmental values with no coordinates.
 Environmental space plots work as usual; geographic plots are
 unavailable, and the app tells you so rather than drawing an empty map.
 
+![](figures/shiny_app_figures/shiny_21.png)
+
 ### Point sets
 
 Each run produces one set per layer and sampling strategy, and sets
@@ -665,6 +676,8 @@ ellipsoid, or everything. Every download is a CSV whose first columns
 identify the set: `ell_id`, `ell_name`, `layer`, `n`, `seed`, and
 `sampling`, followed by `strict` and `replace` for sets drawn from a
 surface or `truncate` for virtual sets.
+
+![](figures/shiny_app_figures/shiny_18.png)
 
 ![](figures/shiny_app_figures/shiny_19.png)
 
@@ -714,7 +727,7 @@ The report follows the same four steps as the app. Each section lists
 the parameters you used, the objects that resulted, and the code that
 would produce them from the console.
 
-![](figures/shiny_app_figures/shiny_20.png)
+![](figures/shiny_app_figures/shiny_22.png)
 
   
 
