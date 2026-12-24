@@ -489,7 +489,7 @@ e6678. <https://doi.org/10.7717/peerj.6678>
 Farber, O., & Kadmon, R. (2003). Assessment of alternative approaches
 for bioclimatic modeling with special emphasis on the Mahalanobis
 distance. *Ecological Modelling*, 160(1-2), 115-130.
-<https://doi.org/10.1016/S0304-3800(02)00327-7>
+<https://doi.org/10.1016/S0304-3800%2802%2900327-7>
 
 Hutchinson, G. E. (1957). Concluding remarks. *Cold Spring Harbor
 Symposia on Quantitative Biology*, 22, 415-427.
